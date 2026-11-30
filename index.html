@@ -2754,6 +2754,7 @@ function pkBind(m){
       }else if(a==="absen"){
         pkS.tab="abs";pkS.tglA=tYMD(new Date());pkRender();window.scrollTo(0,0);return;
       }else if(a==="hapus"){
+        if(!canDel()&&p.status==="acc"){toast("Login dulu untuk menghapus PKL yang sudah di-ACC");return}
         if(!confirm("Hapus "+p.nama+" beserta absensinya?"))return;
         pkTomb("pkl:"+id);
         PKL.abs.forEach(function(x){if(x.pkl===id)pkTomb("abs:"+x.id)});
@@ -2855,7 +2856,7 @@ function pkTabPlan(m,L){
     var t0=tYMD(new Date());
     h+='<div class="c accent"><div class="section-title">'+ic("check")+' Sudah ACC, menunggu tanggal mulai ('+L.akan.length+')</div>';
     L.akan.forEach(function(p){
-      h+=pkCard(p,"Mulai "+esc(fmtD(p.mulai)),pkBtn("ubah",p.id,"Ubah")+(ADM?pkBtn("batal",p.id,"Batalkan ACC"):''),'<div class="sub" style="margin:6px 0 0">Mulai '+(pkDays(t0,p.mulai)-1)+' hari lagi. Otomatis pindah ke PKL Berlangsung saat tanggal mulai tiba.</div>');
+      h+=pkCard(p,"Mulai "+esc(fmtD(p.mulai)),pkBtn("ubah",p.id,"Ubah")+(ADM?pkBtn("batal",p.id,"Batalkan ACC"):'')+(canDel()?pkBtn("hapus",p.id,"Hapus"):''),'<div class="sub" style="margin:6px 0 0">Mulai '+(pkDays(t0,p.mulai)-1)+' hari lagi. Otomatis pindah ke PKL Berlangsung saat tanggal mulai tiba.</div>');
     });
     h+='</div>';
   }
@@ -2901,7 +2902,7 @@ function pkTabJalan(m,L){
       badge="Mulai "+esc(fmtD(p.mulai));
       prog='<div class="sub" style="margin:6px 0 0">Mulai '+(pkDays(t,p.mulai)-1)+' hari lagi</div>';
     }
-    h+=pkCard(p,badge,pkBtn("absen",p.id,"Absensi",true)+pkBtn("ubah",p.id,"Ubah")+(ADM?pkBtn("batal",p.id,"Batalkan ACC"):''),prog+'<div class="sub" style="margin:6px 0 0"><b>'+esc(pkCntTxt(pkCount(p.id)))+'</b></div>');
+    h+=pkCard(p,badge,pkBtn("absen",p.id,"Absensi",true)+pkBtn("ubah",p.id,"Ubah")+(ADM?pkBtn("batal",p.id,"Batalkan ACC"):'')+(canDel()?pkBtn("hapus",p.id,"Hapus"):''),prog+'<div class="sub" style="margin:6px 0 0"><b>'+esc(pkCntTxt(pkCount(p.id)))+'</b></div>');
   });
   h+='</div>';
   m.innerHTML=h;
