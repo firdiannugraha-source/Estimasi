@@ -703,6 +703,13 @@ html,body{max-width:100%;overflow-x:hidden}
 .dfw input::-webkit-datetime-edit{color:transparent}
 .dfv{position:absolute;left:0;top:0;bottom:0;display:flex;align-items:center;padding-left:12px;pointer-events:none;color:var(--tx);font:inherit;max-width:calc(100% - 44px);white-space:nowrap;overflow:hidden}
 .dfv.ph{color:var(--mu)}
+.pkt .db-t{width:100%}
+.pkt .db-t th,.pkt .db-t td{padding:8px 6px;font-size:12.5px;min-width:0}
+.pkt .db-t td+td,.pkt .db-t th+th{text-align:center}
+.pkc{background:var(--card-sub);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-top:10px}
+.pkh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pkb{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--card);border:1px solid var(--ln);color:var(--mu);white-space:nowrap}
+.pka{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .opl-act{width:auto;padding:5px 11px;margin:0;font-size:12.5px;border-radius:8px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -767,6 +774,7 @@ html,body{max-width:100%;overflow-x:hidden}
   <button id="tdb" class="dropdown-item" type="button"><svg class="ic" aria-hidden="true"><use href="#i-db"/></svg>Database</button>
   <button id="tlp" class="dropdown-item hide" type="button"><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg>Laporan</button>
   <button id="topl" class="dropdown-item hide" type="button"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg>Laporan Penjualan OPL</button>
+  <button id="tpkl" class="dropdown-item hide" type="button"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>PKL</button>
   <button id="tst" class="dropdown-item" type="button"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg>Pengaturan</button>
 </aside>
 
@@ -981,6 +989,16 @@ html,body{max-width:100%;overflow-x:hidden}
     </div>
   </div>
 
+  <div id="vpkl" class="hide">
+    <div class="c accent">
+      <div class="section-title"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg> Praktik Kerja Lapangan (PKL)</div>
+      <div class="sub" style="margin-top:0">Daftarkan rencana PKL di tab Planning. Setelah di-ACC admin, peserta pindah ke PKL Berlangsung dan bisa diabsen. Data tersinkron ke Google Sheet.</div>
+      <div class="sub" id="pkSyncInd" style="margin:6px 0 0"></div>
+      <div class="ch" id="pkTabs"></div>
+    </div>
+    <div id="pkMain"></div>
+  </div>
+
   <div id="vopl" class="hide">
     <div class="c accent">
       <div class="section-title"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg> Laporan Penjualan OPL</div>
@@ -1088,7 +1106,7 @@ function toast(m){var t=$("toast");t.textContent=m;t.className="t v";setTimeout(
 function rp(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,".")}
 
 function show(id){
-  ["vm","vs","vf","vst","vdb","vlp","vopl"].forEach(function(x){$(x).classList.toggle("hide", x!==id)});
+  ["vm","vs","vf","vst","vdb","vlp","vopl","vpkl"].forEach(function(x){$(x).classList.toggle("hide", x!==id)});
   $("tf").classList.toggle("on", id==="vf");
   $("tm").classList.toggle("on", id==="vm");
   $("ts").classList.toggle("on", id==="vs" && role==="sp");
@@ -1146,14 +1164,14 @@ function animScroll(target){
   requestAnimationFrame(st);
 }
 function setRoleUI(r){
-  [["th","h"],["tm","m"],["ts","sp"],["ta","sa"],["tf","fu"],["tdb","db"],["tlp","lp"],["topl","opl"],["tst","st"]].forEach(function(p){$(p[0]).classList.toggle("on",p[1]===r)});
-  $("roleTitle").innerHTML={h:"",m:ic("wrench")+"Mekanik",sp:ic("box")+"Sparepart",sa:ic("user")+"Service Advisor",fu:ic("phone")+"Follow Up",db:ic("db")+"Database",lp:ic("clip")+"Laporan",opl:ic("box")+"Laporan Penjualan OPL",st:ic("gear")+"Pengaturan"}[r];
+  [["th","h"],["tm","m"],["ts","sp"],["ta","sa"],["tf","fu"],["tdb","db"],["tlp","lp"],["topl","opl"],["tpkl","pkl"],["tst","st"]].forEach(function(p){$(p[0]).classList.toggle("on",p[1]===r)});
+  $("roleTitle").innerHTML={h:"",m:ic("wrench")+"Mekanik",sp:ic("box")+"Sparepart",sa:ic("user")+"Service Advisor",fu:ic("phone")+"Follow Up",db:ic("db")+"Database",lp:ic("clip")+"Laporan",opl:ic("box")+"Laporan Penjualan OPL",pkl:ic("user")+"PKL",st:ic("gear")+"Pengaturan"}[r];
 }
 function openRole(r){
   if(!perm(r)){if(!(ADM||USR))lgOpen();else toast("Akun Anda tidak punya akses ke menu ini");return}
-  if(r==="m")show("vm");else if(r==="fu"){show("vf");fuRender();if(typeof fuTabs==="function")fuTabs()}else if(r==="db"){show("vdb");dbRender()}else if(r==="lp"){show("vlp");lpRender()}else if(r==="opl"){show("vopl");oplOpen()}else if(r==="st"){show("vst");stGate()}else{role=r;show("vs");muat()}
+  if(r==="m")show("vm");else if(r==="fu"){show("vf");fuRender();if(typeof fuTabs==="function")fuTabs()}else if(r==="db"){show("vdb");dbRender()}else if(r==="lp"){show("vlp");lpRender()}else if(r==="opl"){show("vopl");oplOpen()}else if(r==="pkl"){show("vpkl");pkOpen()}else if(r==="st"){show("vst");stGate()}else{role=r;show("vs");muat()}
   setRoleUI(r);
-  var v=$(r==="m"?"vm":r==="fu"?"vf":r==="db"?"vdb":r==="lp"?"vlp":r==="opl"?"vopl":r==="st"?"vst":"vs");v.classList.remove("view-in");void v.offsetWidth;v.classList.add("view-in");
+  var v=$(r==="m"?"vm":r==="fu"?"vf":r==="db"?"vdb":r==="lp"?"vlp":r==="opl"?"vopl":r==="pkl"?"vpkl":r==="st"?"vst":"vs");v.classList.remove("view-in");void v.offsetWidth;v.classList.add("view-in");
   panelOpen=true;$("panel").classList.add("open");
   animScroll(function(){return $("panel").getBoundingClientRect().top+window.pageYOffset});
 }
@@ -1168,6 +1186,7 @@ $("tf").onclick=function(){openRole("fu")};
 $("tdb").onclick=function(){openRole("db")};
 $("tlp").onclick=function(){openRole("lp")};
 $("topl").onclick=function(){openRole("opl")};
+$("tpkl").onclick=function(){openRole("pkl")};
 $("tst").onclick=function(){openRole("st")};
 function openFromLink(e){e.preventDefault();openRole("m")}
 $("heroLink").onclick=openFromLink;
@@ -1567,11 +1586,11 @@ function perm(r){
 function canDel(){return !!(ADM||USR)}
 function stGate(){Array.prototype.forEach.call(document.querySelectorAll("#stBody details"),function(d){d.open=false});stRender()}
 function lgApply(){
-  [["tm","m"],["ts","sp"],["ta","sa"],["tf","fu"],["tdb","db"],["tlp","lp"],["topl","opl"],["tst","st"]].forEach(function(p){$(p[0]).classList.toggle("hide",!perm(p[1]))});
+  [["tm","m"],["ts","sp"],["ta","sa"],["tf","fu"],["tdb","db"],["tlp","lp"],["topl","opl"],["tpkl","pkl"],["tst","st"]].forEach(function(p){$(p[0]).classList.toggle("hide",!perm(p[1]))});
   $("srcBtn").classList.toggle("hide",!(ADM||USR));
   if(!(ADM||USR)&&!$("srcSheet").classList.contains("hide"))srcClose();
   $("lgTxt").textContent=(ADM||USR)?"Keluar ("+(ADM||USR)+")":"Login";
-  [["vm","m"],["vf","fu"],["vdb","db"],["vlp","lp"],["vopl","opl"],["vst","st"]].forEach(function(v){if(!$(v[0]).classList.contains("hide")&&!perm(v[1]))goHome()});
+  [["vm","m"],["vf","fu"],["vdb","db"],["vlp","lp"],["vopl","opl"],["vpkl","pkl"],["vst","st"]].forEach(function(v){if(!$(v[0]).classList.contains("hide")&&!perm(v[1]))goHome()});
   if(!$("vs").classList.contains("hide")&&!perm(role))goHome();
   if(!$("vdb").classList.contains("hide"))dbRender();
   if(typeof fuTabs==="function")fuTabs();
@@ -2599,6 +2618,338 @@ setInterval(function(){if(!document.hidden&&($("vopl")&&!$("vopl").classList.con
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&!$("vopl").classList.contains("hide"))oplSync()});
 window.addEventListener("online",oplSync);window.addEventListener("offline",oplInd);
 setTimeout(oplSync,1500);
+/* ---- PKL: planning, ACC, PKL berlangsung, absensi (data tersimpan di perangkat ini) ---- */
+var PKL={list:[],abs:[],del:{},syn:{},synced:0};
+function pkLd(){try{var x=JSON.parse(localStorage.getItem("pklDB")||"null");if(x&&x.list){x.abs=x.abs||[];x.del=x.del||{};x.syn=x.syn||{};PKL=x}}catch(e){}}
+function pkSv(noSync){try{localStorage.setItem("pklDB",JSON.stringify(PKL))}catch(e){toast("Gagal menyimpan data PKL")}if(!noSync)pkSyncSoon()}
+pkLd();
+var pkS={tab:"plan",edit:"",tglA:"",bln:""};
+var PK_ST={H:"Hadir",I:"Izin",S:"Sakit",A:"Alpa"};
+function pkId(){return "p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function pkItem(id){for(var i=0;i<PKL.list.length;i++)if(PKL.list[i].id===id)return PKL.list[i];return null}
+function pkDays(a,b){return Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5)+1}
+function pkWaktu(p,t){return t<p.mulai?"belum":t>p.selesai?"selesai":"jalan"}
+function pkNow(){var d=new Date();return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
+function pkRec(pid,tgl){for(var i=0;i<PKL.abs.length;i++)if(PKL.abs[i].pkl===pid&&PKL.abs[i].tgl===tgl)return PKL.abs[i];return null}
+function pkCount(pid,bln){
+  var c={H:0,I:0,S:0,A:0};
+  PKL.abs.forEach(function(a){if(a.pkl===pid&&c[a.st]!==undefined&&(!bln||a.tgl.slice(0,7)===bln))c[a.st]++});
+  return c;
+}
+function pkCntTxt(c){return "Hadir "+c.H+" \u00b7 Izin "+c.I+" \u00b7 Sakit "+c.S+" \u00b7 Alpa "+c.A}
+function pkSort(a,b){return a.mulai<b.mulai?-1:a.mulai>b.mulai?1:(a.nama<b.nama?-1:1)}
+function pkLists(){
+  var t=tYMD(new Date()),acc=PKL.list.filter(function(p){return p.status==="acc"});
+  return {
+    plan:PKL.list.filter(function(p){return p.status==="plan"}).sort(pkSort),
+    tolak:PKL.list.filter(function(p){return p.status==="tolak"}).sort(pkSort),
+    jalan:acc.filter(function(p){return pkWaktu(p,t)!=="selesai"}).sort(pkSort),
+    selesai:acc.filter(function(p){return pkWaktu(p,t)==="selesai"}).sort(function(a,b){return a.selesai<b.selesai?1:-1})
+  };
+}
+function pkOpen(){
+  var t=tYMD(new Date());
+  pkS.tglA=t;pkS.bln=t.slice(0,7);pkS.edit="";
+  pkRender();pkInd();pkSync();
+}
+function pkRender(){
+  var L=pkLists(),tabs=$("pkTabs");
+  tabs.innerHTML="";
+  [["plan","Planning ("+L.plan.length+")"],["jalan","Berlangsung ("+L.jalan.length+")"],["abs","Absensi"],["selesai","Selesai ("+L.selesai.length+")"]].forEach(function(t){
+    var b=document.createElement("button");b.type="button";b.textContent=t[1];
+    if(pkS.tab===t[0])b.className="on";
+    b.onclick=function(){pkS.tab=t[0];pkS.edit="";pkRender()};
+    tabs.appendChild(b);
+  });
+  ({plan:pkTabPlan,jalan:pkTabJalan,abs:pkTabAbs,selesai:pkTabSelesai})[pkS.tab]($("pkMain"),L);
+}
+function pkPeriode(p){return esc(fmtD(p.mulai))+" \u2013 "+esc(fmtD(p.selesai))+" ("+pkDays(p.mulai,p.selesai)+" hari)"}
+function pkBtn(a,id,txt,primary){return '<button type="button" class="b'+(primary?'':' o')+' opl-act" data-a="'+a+'" data-id="'+esc(id)+'">'+txt+'</button>'}
+function pkCard(p,badge,btns,extra){
+  return '<div class="pkc"><div class="pkh"><b>'+esc(p.nama)+'</b><span class="pkb">'+badge+'</span></div>'
+   +'<div class="sub" style="margin:4px 0 0">'+esc(p.sekolah)+(p.jurusan?' \u00b7 '+esc(p.jurusan):'')+'</div>'
+   +'<div class="sub" style="margin:2px 0 0">'+(p.bagian?'Bagian: '+esc(p.bagian)+' \u00b7 ':'')+pkPeriode(p)+'</div>'
+   +(p.hp?'<div class="sub" style="margin:2px 0 0">HP: '+esc(p.hp)+'</div>':'')
+   +(extra||'')
+   +(btns?'<div class="pka">'+btns+'</div>':'')+'</div>';
+}
+function pkBind(m){
+  Array.prototype.forEach.call(m.querySelectorAll("[data-a]"),function(b){
+    b.onclick=function(){
+      var a=b.getAttribute("data-a"),id=b.getAttribute("data-id"),p=pkItem(id);
+      if(!p)return;
+      if(a==="acc"){
+        if(!ADM){toast("ACC hanya bisa dilakukan admin");return}
+        p.status="acc";p.accAt=new Date().toISOString();pkSv();toast("PKL di-ACC, masuk ke PKL Berlangsung");
+      }else if(a==="tolak"){
+        if(!ADM){toast("Hanya admin yang bisa menolak");return}
+        if(!confirm("Tolak rencana PKL "+p.nama+"?"))return;
+        p.status="tolak";pkSv();toast("Rencana PKL ditolak");
+      }else if(a==="balik"){
+        if(!ADM){toast("Hanya admin yang bisa mengubah status");return}
+        p.status="plan";delete p.accAt;pkSv();toast("Dikembalikan ke Planning");
+      }else if(a==="batal"){
+        if(!ADM){toast("Hanya admin yang bisa membatalkan ACC");return}
+        if(!confirm("Batalkan ACC "+p.nama+"? Data absensinya tetap tersimpan."))return;
+        p.status="plan";delete p.accAt;pkSv();toast("ACC dibatalkan, kembali ke Planning");
+      }else if(a==="ubah"){
+        pkS.edit=id;pkS.tab="plan";pkRender();window.scrollTo(0,0);return;
+      }else if(a==="absen"){
+        pkS.tab="abs";pkS.tglA=tYMD(new Date());pkRender();window.scrollTo(0,0);return;
+      }else if(a==="hapus"){
+        if(!confirm("Hapus "+p.nama+" beserta absensinya?"))return;
+        pkTomb("pkl:"+id);
+        PKL.abs.forEach(function(x){if(x.pkl===id)pkTomb("abs:"+x.id)});
+        PKL.list=PKL.list.filter(function(x){return x.id!==id});
+        PKL.abs=PKL.abs.filter(function(x){return x.pkl!==id});
+        pkSv();toast("Data PKL dihapus");
+      }
+      pkRender();
+    };
+  });
+}
+
+/* ---- Tab: Planning ---- */
+function pkTabPlan(m,L){
+  var ed=pkItem(pkS.edit);
+  var h='<div class="c accent"><div class="section-title">'+ic("edit")+' '+(ed?'Ubah Rencana PKL':'Rencana PKL Baru')+'</div>'
+   +'<label>Nama siswa / mahasiswa *</label><input id="pkNama" class="caps" autocomplete="off" placeholder="Nama lengkap" value="'+esc(ed?ed.nama:"")+'">'
+   +'<div class="g"><div><label>Sekolah / Kampus *</label><input id="pkSek" class="caps" autocomplete="off" placeholder="Asal sekolah" value="'+esc(ed?ed.sekolah:"")+'"></div>'
+   +'<div><label>Jurusan</label><input id="pkJur" class="caps" autocomplete="off" placeholder="Jurusan" value="'+esc(ed?ed.jurusan||"":"")+'"></div></div>'
+   +'<label>Ditempatkan di bagian</label><input id="pkBag" class="caps" autocomplete="off" placeholder="Service / Sparepart / Admin" value="'+esc(ed?ed.bagian||"":"")+'">'
+   +'<div class="g"><div><label>Mulai *</label><input id="pkMul" type="date" value="'+esc(ed?ed.mulai:"")+'"></div>'
+   +'<div><label>Selesai *</label><input id="pkSel" type="date" value="'+esc(ed?ed.selesai:"")+'"></div></div>'
+   +'<label>No. HP (opsional)</label><input id="pkHp" inputmode="tel" autocomplete="off" placeholder="08xxxxxxxxxx" value="'+esc(ed?ed.hp||"":"")+'">'
+   +'<button class="b" id="pkSave" type="button" style="margin-top:12px">'+(ed?'Simpan Perubahan':'Simpan Planning')+'</button>'
+   +(ed?'<button class="b o" id="pkCancel" type="button" style="margin-top:8px">Batal</button>':'')+'</div>';
+  h+='<div class="c accent"><div class="section-title">'+ic("clip")+' Menunggu ACC ('+L.plan.length+')</div>';
+  if(!L.plan.length)h+='<div class="sub" style="margin:0">Belum ada rencana PKL yang menunggu ACC.</div>';
+  L.plan.forEach(function(p){
+    h+=pkCard(p,"Menunggu ACC",(ADM?pkBtn("acc",p.id,"ACC",true)+pkBtn("tolak",p.id,"Tolak"):'')+pkBtn("ubah",p.id,"Ubah")+pkBtn("hapus",p.id,"Hapus"),ADM?'':'<div class="sub" style="margin:6px 0 0">Menunggu ACC dari admin.</div>');
+  });
+  h+='</div>';
+  if(L.tolak.length){
+    h+='<div class="c"><div class="section-title">'+ic("x")+' Ditolak ('+L.tolak.length+')</div>';
+    L.tolak.forEach(function(p){h+=pkCard(p,"Ditolak",(ADM?pkBtn("balik",p.id,"Kembalikan ke Planning"):'')+pkBtn("hapus",p.id,"Hapus"))});
+    h+='</div>';
+  }
+  m.innerHTML=h;
+  ["pkNama","pkSek","pkJur","pkBag"].forEach(function(id){capsInput($(id))});
+  $("pkSave").onclick=function(){
+    var nama=$("pkNama").value.trim().toUpperCase(),sek=$("pkSek").value.trim().toUpperCase(),mul=$("pkMul").value,sel=$("pkSel").value;
+    if(!nama){toast("Isi nama");return}
+    if(!sek){toast("Isi sekolah / kampus");return}
+    if(!mul||!sel){toast("Isi tanggal mulai dan selesai");return}
+    if(sel<mul){toast("Tanggal selesai tidak boleh sebelum tanggal mulai");return}
+    var o={nama:nama,sekolah:sek,jurusan:$("pkJur").value.trim().toUpperCase(),bagian:$("pkBag").value.trim().toUpperCase(),mulai:mul,selesai:sel,hp:$("pkHp").value.trim()};
+    if(ed){for(var k in o)ed[k]=o[k];toast("Perubahan disimpan")}
+    else{o.id=pkId();o.status="plan";o.dibuat=new Date().toISOString();PKL.list.push(o);toast("Rencana PKL disimpan, menunggu ACC")}
+    pkS.edit="";pkSv();pkRender();
+  };
+  if(ed)$("pkCancel").onclick=function(){pkS.edit="";pkRender()};
+  pkBind(m);
+}
+
+/* ---- Tab: PKL Berlangsung ---- */
+function pkTabJalan(m,L){
+  var t=tYMD(new Date());
+  var h='<div class="c accent"><div class="section-title">'+ic("user")+' PKL Berlangsung ('+L.jalan.length+')</div>';
+  if(!L.jalan.length)h+='<div class="sub" style="margin:0">Belum ada PKL yang berlangsung. Rencana PKL yang sudah di-ACC akan muncul di sini.</div>';
+  L.jalan.forEach(function(p){
+    var w=pkWaktu(p,t),badge,prog="";
+    if(w==="jalan"){
+      var ke=pkDays(p.mulai,t),tot=pkDays(p.mulai,p.selesai);
+      badge="Berlangsung";
+      prog='<div class="sub" style="margin:6px 0 0">Hari ke-'+ke+' dari '+tot+' \u00b7 sisa '+(tot-ke)+' hari</div>';
+    }else{
+      badge="Mulai "+esc(fmtD(p.mulai));
+      prog='<div class="sub" style="margin:6px 0 0">Mulai '+(pkDays(t,p.mulai)-1)+' hari lagi</div>';
+    }
+    h+=pkCard(p,badge,pkBtn("absen",p.id,"Absensi",true)+(ADM?pkBtn("batal",p.id,"Batalkan ACC"):''),prog+'<div class="sub" style="margin:6px 0 0"><b>'+esc(pkCntTxt(pkCount(p.id)))+'</b></div>');
+  });
+  h+='</div>';
+  m.innerHTML=h;
+  pkBind(m);
+}
+
+/* ---- Tab: Absensi ---- */
+function pkActiveOn(tgl){return PKL.list.filter(function(p){return p.status==="acc"&&tgl>=p.mulai&&tgl<=p.selesai}).sort(pkSort)}
+function pkTabAbs(m){
+  var today=tYMD(new Date());
+  if(!pkS.tglA)pkS.tglA=today;
+  if(!pkS.bln)pkS.bln=today.slice(0,7);
+  var tg=pkS.tglA,act=pkActiveOn(tg);
+  var h='<div class="c accent"><div class="section-title">'+ic("check")+' Absensi PKL</div>'
+   +'<label>Tanggal</label><input id="pkAbsTgl" type="date" value="'+esc(tg)+'">'
+   +'<div class="sub" style="margin:8px 0 0">'+(tg===today?'Hari ini':esc(fmtD(tg)))+' \u00b7 '+act.length+' peserta PKL aktif. Perubahan tersimpan otomatis.</div></div>';
+  if(!act.length)h+='<div class="c accent"><div class="sub" style="margin:0">Tidak ada peserta PKL yang aktif di tanggal ini.</div></div>';
+  act.forEach(function(p){
+    var r=pkRec(p.id,tg)||{},chips=["H","I","S","A"].map(function(k){
+      return '<button type="button" class="'+(r.st===k?(k==="H"?'ok':'on'):'')+'" data-s="'+k+'" data-id="'+esc(p.id)+'">'+PK_ST[k]+'</button>';
+    }).join("");
+    h+='<div class="c accent"><div class="pkh"><b>'+esc(p.nama)+'</b><span class="pkb">'+(r.st?PK_ST[r.st]:'Belum diabsen')+'</span></div>'
+     +'<div class="sub" style="margin:4px 0 10px">'+esc(p.sekolah)+(p.bagian?' \u00b7 '+esc(p.bagian):'')+'</div>'
+     +'<div class="ch">'+chips+'</div>'
+     +'<div class="g" style="margin-top:10px"><div><label>Jam masuk</label><input type="time" data-t="in" data-id="'+esc(p.id)+'" value="'+esc(r.in||"")+'"></div>'
+     +'<div><label>Jam pulang</label><input type="time" data-t="out" data-id="'+esc(p.id)+'" value="'+esc(r.out||"")+'"></div></div>'
+     +'<div class="pka"><button type="button" class="b opl-act" data-n="in" data-id="'+esc(p.id)+'">Masuk sekarang</button>'
+     +'<button type="button" class="b o opl-act" data-n="out" data-id="'+esc(p.id)+'">Pulang sekarang</button></div></div>';
+  });
+  /* rekap bulanan */
+  var bln=pkS.bln,bs=bln+"-01",be=bln+"-31";
+  var rows=PKL.list.filter(function(p){return p.status==="acc"&&p.mulai<=be&&p.selesai>=bs}).sort(pkSort).map(function(p){
+    var c=pkCount(p.id,bln),tot=c.H+c.I+c.S+c.A;
+    return '<tr><td><b>'+esc(p.nama)+'</b></td><td class="nw">'+c.H+'</td><td class="nw">'+c.I+'</td><td class="nw">'+c.S+'</td><td class="nw">'+c.A+'</td><td class="nw">'+(tot?Math.round(c.H/tot*100)+'%':'-')+'</td></tr>';
+  });
+  h+='<div class="c accent"><div class="section-title">'+ic("cal")+' Rekap Absensi Bulanan</div>'
+   +'<label>Bulan</label><input id="pkBln" type="month" value="'+esc(bln)+'">'
+   +'<div class="pkt" style="margin-top:12px">'+(rows.length?oplTbl(["Nama","Hadir","Izin","Sakit","Alpa","%"],rows):'<div class="sub" style="margin:0">Tidak ada peserta PKL di '+esc(lpMonthName(bln))+'.</div>')+'</div>'
+   +(rows.length?'<button class="b o" id="pkCsv" type="button" style="margin-top:12px">Download CSV</button>':'')+'</div>';
+  m.innerHTML=h;
+  $("pkAbsTgl").onchange=function(){pkS.tglA=this.value||today;pkRender()};
+  $("pkBln").onchange=function(){pkS.bln=this.value||today.slice(0,7);pkRender()};
+  function save(pid,fn){
+    var r=pkRec(pid,tg);
+    if(!r){r={id:pkId(),pkl:pid,tgl:tg,st:"",in:"",out:""};PKL.abs.push(r)}
+    fn(r);
+    if(!r.st&&!r.in&&!r.out){PKL.abs=PKL.abs.filter(function(x){return x!==r});pkTomb("abs:"+r.id)}
+    pkSv();toast("Absensi tersimpan");pkRender();
+  }
+  Array.prototype.forEach.call(m.querySelectorAll("[data-s]"),function(b){
+    b.onclick=function(){
+      var k=b.getAttribute("data-s");
+      save(b.getAttribute("data-id"),function(r){
+        if(r.st===k){r.st="";r.in="";r.out=""}                 /* ketuk status yang sama = hapus absensi hari itu */
+        else{r.st=k;if(k!=="H"){r.in="";r.out=""}}              /* izin / sakit / alpa tidak punya jam */
+      });
+    };
+  });
+  Array.prototype.forEach.call(m.querySelectorAll("[data-t]"),function(i){
+    i.onchange=function(){
+      var f=i.getAttribute("data-t"),v=i.value;
+      save(i.getAttribute("data-id"),function(r){r[f]=v;if(v&&r.st!=="H")r.st="H"});
+    };
+  });
+  Array.prototype.forEach.call(m.querySelectorAll("[data-n]"),function(b){
+    b.onclick=function(){
+      if(tg!==today&&!confirm("Tanggal yang dipilih bukan hari ini. Tetap isi dengan jam sekarang?"))return;
+      var f=b.getAttribute("data-n"),now=pkNow();
+      save(b.getAttribute("data-id"),function(r){r[f]=now;if(!r.st||r.st!=="H")r.st="H"});
+    };
+  });
+  var cv=$("pkCsv");
+  if(cv)cv.onclick=function(){
+    var plist=PKL.list.filter(function(p){return p.status==="acc"&&p.mulai<=be&&p.selesai>=bs}).sort(pkSort);
+    var rs=[["REKAP ABSENSI PKL "+lpMonthName(bln).toUpperCase()],["Nama","Sekolah","Bagian","Hadir","Izin","Sakit","Alpa","% hadir"]];
+    plist.forEach(function(p){var c=pkCount(p.id,bln),tt=c.H+c.I+c.S+c.A;rs.push([p.nama,p.sekolah,p.bagian||"",c.H,c.I,c.S,c.A,tt?Math.round(c.H/tt*100)+"%":""])});
+    rs.push([""]);rs.push(["DETAIL HARIAN"]);rs.push(["Nama","Sekolah","Tanggal","Status","Jam masuk","Jam pulang"]);
+    var det=[];
+    PKL.abs.forEach(function(a){
+      var p=pkItem(a.pkl);
+      if(p&&a.tgl.slice(0,7)===bln&&a.st)det.push([p.nama,p.sekolah,a.tgl,PK_ST[a.st],a.in||"",a.out||""]);
+    });
+    det.sort(function(x,y){return x[2]<y[2]?-1:x[2]>y[2]?1:(x[0]<y[0]?-1:1)});
+    det.forEach(function(d){d[2]=fmtD(d[2]);rs.push(d)});
+    var csv="\uFEFF"+rs.map(function(r){return r.map(lpCsvCell).join(";")}).join("\r\n");
+    oplDl(new Blob([csv],{type:"text/csv;charset=utf-8"}),"absensi-pkl-"+bln+".csv");
+    toast("CSV diunduh");
+  };
+}
+
+/* ---- Tab: Selesai ---- */
+function pkTabSelesai(m,L){
+  var h='<div class="c accent"><div class="section-title">'+ic("check")+' PKL Selesai ('+L.selesai.length+')</div>';
+  if(!L.selesai.length)h+='<div class="sub" style="margin:0">Belum ada PKL yang selesai.</div>';
+  L.selesai.forEach(function(p){
+    h+=pkCard(p,"Selesai",ADM?pkBtn("hapus",p.id,"Hapus"):'','<div class="sub" style="margin:6px 0 0"><b>Total absensi: '+esc(pkCntTxt(pkCount(p.id)))+'</b></div>');
+  });
+  h+='</div>';
+  m.innerHTML=h;
+  pkBind(m);
+}
+
+/* ---- Sinkron ke Google Sheet (sheet "PKL", Apps Script yang sama dengan estimasi dan OPL) ---- */
+var PK_TYPES=["pkl","abs"],pkBusy=false,pkErr=false,pkLast=0,pkT=null;
+function pkList(t){return t==="pkl"?PKL.list:PKL.abs}
+function pkJ(r){var o={};for(var k in r)if(k!=="u")o[k]=r[k];return JSON.stringify(o)}
+function pkTomb(key){PKL.del[key]=Date.now();delete PKL.syn[key]}
+function pkDirty(){
+  var out=[];
+  PK_TYPES.forEach(function(t){pkList(t).forEach(function(r){var key=t+":"+r.id,j=pkJ(r);if(PKL.syn[key]!==j)out.push({t:t,r:r,key:key,j:j})})});
+  return out;
+}
+function pkInd(){
+  var el=$("pkSyncInd");if(!el)return;var t;
+  if(!SHEET_ON)t="Sinkron Google Sheet mati";
+  else if(!navigator.onLine)t="Offline \u00b7 data dikirim saat online";
+  else if(pkErr)t="Gagal sinkron \u00b7 mencoba lagi otomatis";
+  else if(pkBusy)t="Menyinkronkan\u2026";
+  else if(pkLast){var d=new Date(pkLast);t="Tersinkron "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+" \u00b7 sheet \"PKL\""}
+  else t="Menghubungkan\u2026";
+  el.textContent=t;
+}
+function pkPull(){
+  return fetch(OPL_URL+"?pkl=1&token="+encodeURIComponent(OPL_TOKEN)).then(function(r){return r.json()}).then(function(d){
+    if(!d||!d.ok)throw new Error(d&&d.error||"?");
+    var first=!PKL.synced,changed=false;
+    (d.rows||[]).forEach(function(rr){
+      var key=String(rr.key),p=key.split(":"),t=p[0],id=p.slice(1).join(":"),u=Number(rr.u)||0;
+      if(PK_TYPES.indexOf(t)<0||!id)return;
+      var arr=pkList(t),idx=-1;
+      for(var i=0;i<arr.length;i++)if(arr[i].id===id){idx=i;break}
+      var loc=idx>-1?arr[idx]:null;
+      if(Number(rr.del)){
+        if(loc&&(first||(loc.u||0)<=u)){arr.splice(idx,1);delete PKL.syn[key];changed=true}
+        return;
+      }
+      var r;try{r=JSON.parse(rr.json)}catch(e){return}
+      if(PKL.del[key]&&PKL.del[key]>=u)return;
+      if(!loc){r.u=u;arr.push(r);PKL.syn[key]=pkJ(r);changed=true;return}
+      var clean=PKL.syn[key]===pkJ(loc);
+      if(first||(u>(loc.u||0)&&clean)){
+        for(var k in loc)delete loc[k];
+        for(var k2 in r)loc[k2]=r[k2];
+        loc.u=u;PKL.syn[key]=pkJ(loc);changed=true;
+      }
+    });
+    PKL.synced=1;pkSv(true);
+    if(changed){
+      var ae=document.activeElement,typing=ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)&&$("vpkl").contains(ae);
+      if(!$("vpkl").classList.contains("hide")&&!typing)pkRender();
+    }
+  });
+}
+function pkPush(){
+  var d=pkDirty(),now=Date.now(),rows=[],delSent={};
+  d.forEach(function(x){
+    x.r.u=Math.max(now,(x.r.u||0)+1);
+    var row={key:x.key,u:x.r.u,json:x.j};
+    if(x.t==="abs"){var p=pkItem(x.r.pkl);if(p){row.nama=p.nama;row.sekolah=p.sekolah;row.bagian=p.bagian||""}}
+    rows.push(row);
+  });
+  Object.keys(PKL.del).forEach(function(k){delSent[k]=PKL.del[k];rows.push({key:k,u:PKL.del[k],del:1,json:""})});
+  if(!rows.length)return Promise.resolve();
+  pkSv(true);
+  return fetch(OPL_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:OPL_TOKEN,pkl:1,rows:rows})}).then(function(r){return r.json()}).then(function(res){
+    if(!res||!res.ok)throw new Error(res&&res.error||"?");
+    d.forEach(function(x){PKL.syn[x.key]=x.j});
+    Object.keys(delSent).forEach(function(k){if(PKL.del[k]===delSent[k])delete PKL.del[k]});
+    pkSv(true);
+  });
+}
+function pkSync(){
+  if(!SHEET_ON||pkBusy||!navigator.onLine){pkInd();return}
+  pkBusy=true;pkErr=false;pkInd();
+  pkPull().then(pkPush).then(function(){pkLast=Date.now()}).catch(function(e){pkErr=true;try{console.error(e)}catch(x){}}).then(function(){
+    pkBusy=false;pkInd();
+    if(!pkErr&&(pkDirty().length||Object.keys(PKL.del).length))pkSyncSoon();
+  });
+}
+function pkSyncSoon(){clearTimeout(pkT);pkT=setTimeout(pkSync,700)}
+setInterval(function(){if(!document.hidden&&($("vpkl")&&!$("vpkl").classList.contains("hide")||pkErr||pkDirty().length||Object.keys(PKL.del).length))pkSync()},30000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&!$("vpkl").classList.contains("hide"))pkSync()});
+window.addEventListener("online",pkSync);window.addEventListener("offline",pkInd);
+setTimeout(pkSync,2500);
 /* ---- Pencarian global (ikon di header): tampilkan part belum diganti (Pending) ---- */
 function srcNorm(t){return String(t||"").toUpperCase().replace(/[^A-Z0-9]/g,"")}
 function srcMatch(r,q){
