@@ -2712,7 +2712,7 @@ var PK_ST={H:"Hadir",I:"Izin",S:"Sakit",A:"Alpa"};
 function pkId(){return "p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function pkItem(id){for(var i=0;i<PKL.list.length;i++)if(PKL.list[i].id===id)return PKL.list[i];return null}
 function pkDays(a,b){return Math.round((new Date(b+"T00:00:00")-new Date(a+"T00:00:00"))/864e5)+1}
-function pkWaktu(p,t){return t<p.mulai?"belum":t>p.selesai?"selesai":"jalan"}
+function pkWaktu(p,t){return p.done?"selesai":t<p.mulai?"belum":t>p.selesai?"selesai":"jalan"}
 var PK_BATAS="08:00";
 function pkJam(r){return String(r&&r.in||"").slice(0,5)}
 function pkLate(r){return !!(r&&r.st==="H"&&pkJam(r)&&pkJam(r)>PK_BATAS)}
@@ -2787,6 +2787,17 @@ function pkBind(m){
         if(!ADM){toast("Hanya admin yang bisa membatalkan ACC");return}
         if(!confirm("Batalkan ACC "+p.nama+"? Data absensinya tetap tersimpan."))return;
         p.status="plan";delete p.accAt;pkSv();toast("ACC dibatalkan, kembali ke Planning");
+      }else if(a==="selesai"){
+        if(!ADM){toast("Hanya admin yang bisa menyelesaikan PKL");return}
+        if(!confirm("Tandai PKL "+p.nama+" sebagai selesai? Peserta tidak bisa absen lagi, data absensinya tetap tersimpan."))return;
+        var tg=tYMD(new Date());
+        if(p.selesai>tg){p.selesaiAsal=p.selesai;p.selesai=tg}
+        p.done=true;p.doneAt=new Date().toISOString();pkSv();toast("PKL "+p.nama+" ditandai selesai");
+      }else if(a==="buka"){
+        if(!ADM){toast("Hanya admin yang bisa mengaktifkan kembali");return}
+        if(!confirm("Aktifkan kembali PKL "+p.nama+"?"))return;
+        if(p.selesaiAsal){p.selesai=p.selesaiAsal;delete p.selesaiAsal}
+        delete p.done;delete p.doneAt;pkSv();toast("PKL diaktifkan kembali");
       }else if(a==="ubah"){
         pkS.back=pkS.tab==="plan"?(pkS.back||""):pkS.tab;pkS.edit=id;pkS.tab="plan";pkRender();window.scrollTo(0,0);return;
       }else if(a==="absen"){
@@ -2940,7 +2951,7 @@ function pkTabJalan(m,L){
       badge="Mulai "+esc(fmtD(p.mulai));
       prog='<div class="sub" style="margin:6px 0 0">Mulai '+(pkDays(t,p.mulai)-1)+' hari lagi</div>';
     }
-    h+=pkCard(p,badge,pkBtn("absen",p.id,"Absensi",true)+pkBtn("ubah",p.id,"Ubah")+(ADM?pkBtn("batal",p.id,"Batalkan ACC"):'')+(canDel()?pkBtn("hapus",p.id,"Hapus"):''),prog+'<div class="sub" style="margin:6px 0 0"><b>'+esc(pkCntTxt(pkCount(p.id)))+'</b></div>');
+    h+=pkCard(p,badge,pkBtn("absen",p.id,"Absensi",true)+pkBtn("ubah",p.id,"Ubah")+(ADM?pkBtn("selesai",p.id,"Selesai"):'')+(canDel()?pkBtn("hapus",p.id,"Hapus"):''),prog+'<div class="sub" style="margin:6px 0 0"><b>'+esc(pkCntTxt(pkCount(p.id)))+'</b></div>');
   });
   h+='</div>';
   m.innerHTML=h;
@@ -3347,7 +3358,7 @@ function pkTabSelesai(m,L){
   var h='<div class="c accent"><div class="section-title">'+ic("check")+' PKL Selesai ('+L.selesai.length+')</div>';
   if(!L.selesai.length)h+='<div class="sub" style="margin:0">Belum ada PKL yang selesai.</div>';
   L.selesai.forEach(function(p){
-    h+=pkCard(p,"Selesai",pkBtn("ubah",p.id,"Ubah")+(ADM?pkBtn("hapus",p.id,"Hapus"):''),'<div class="sub" style="margin:6px 0 0"><b>Total absensi: '+esc(pkCntTxt(pkCount(p.id)))+'</b></div>');
+    h+=pkCard(p,"Selesai",pkBtn("ubah",p.id,"Ubah")+(ADM&&p.done?pkBtn("buka",p.id,"Aktifkan lagi"):'')+(ADM?pkBtn("hapus",p.id,"Hapus"):''),'<div class="sub" style="margin:6px 0 0"><b>Total absensi: '+esc(pkCntTxt(pkCount(p.id)))+'</b></div>');
   });
   h+='</div>';
   m.innerHTML=h;
