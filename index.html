@@ -776,6 +776,23 @@ html,body{max-width:100%;overflow-x:hidden}
 .pkd-go{background:none;border:0;padding:0;font:inherit;font-size:12px;font-weight:700;color:var(--ac);text-decoration:underline;cursor:pointer}
 .pkb.warn{background:rgba(245,158,11,.16);color:#d97706;border-color:rgba(245,158,11,.5)}
 .pkcw textarea{width:100%;margin-top:6px;padding:11px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--card-sub);color:var(--tx);font:inherit;line-height:1.45;resize:vertical;min-height:88px;box-sizing:border-box}
+.pkdc{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+.pkdc .hd{text-align:center;font-size:11px;font-weight:700;color:var(--mu);padding:2px 0}
+.pkdc .sp{min-height:50px}
+.pkdc button.dc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;padding:4px 0;border-radius:10px;border:1px solid var(--ln);background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
+.pkdc button.dc b{font-size:13px;line-height:1}
+.pkdc button.dc small{font-size:10px;font-weight:700;line-height:1.1}
+.pkdc .dc.off{opacity:.4;cursor:default}
+.pkdc .dc.no{border-style:dashed;color:var(--mu)}
+.pkdc .dc.h{background:rgba(34,197,94,.18);border-color:rgba(34,197,94,.6);color:var(--ok)}
+.pkdc .dc.h small.tl{color:#dc2626}
+.pkdc .dc.i{background:rgba(59,130,246,.15);border-color:rgba(59,130,246,.55);color:#3b82f6}
+.pkdc .dc.s{background:rgba(245,158,11,.16);border-color:rgba(245,158,11,.6);color:#d97706}
+.pkdc .dc.a{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.55);color:#dc2626}
+.pkdc .dc.sel{outline:2px solid var(--ac);outline-offset:1px}
+.pkdc .dc.today b{text-decoration:underline}
+.pkleg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11px;color:var(--mu);margin-top:10px}
+.pkleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;border:1px solid}
 .pkph{display:block;width:72px;height:96px;object-fit:cover;border-radius:8px;border:1px solid var(--ln);margin-bottom:4px}
 .opl-act{width:auto;padding:5px 11px;margin:0;font-size:12.5px;border-radius:8px}
 </style>
@@ -2726,7 +2743,7 @@ function pkLists(){
 }
 function pkOpen(){
   var t=tYMD(new Date());
-  pkS.tglA=t;pkS.bln=t.slice(0,7);pkS.edit="";pkS.back="";pkS.det="";
+  pkS.tglA=t;pkS.bln=t.slice(0,7);pkS.edit="";pkS.back="";pkS.det="";pkS.detDay="";
   pkRender();pkInd();pkSync();
 }
 function pkRender(){
@@ -3121,30 +3138,43 @@ function pkPdf(bln,sch){
 function pkActiveOn(tgl){return PKL.list.filter(function(p){return p.status==="acc"&&tgl>=p.mulai&&tgl<=p.selesai}).sort(pkSort)}
 function pkDetCard(pid,bln){
   var p=pid?pkItem(pid):null;if(!p)return"";
-  var today=tYMD(new Date()),y=+bln.slice(0,4),mo=+bln.slice(5,7),n=new Date(y,mo,0).getDate(),rows="",first=1;
+  var today=tYMD(new Date()),y=+bln.slice(0,4),mo=+bln.slice(5,7),n=new Date(y,mo,0).getDate();
+  var lead=(new Date(y,mo-1,1).getDay()+6)%7,g="",sel=pkS.detDay||"";
+  ["Sen","Sel","Rab","Kam","Jum","Sab","Min"].forEach(function(x){g+='<div class="hd">'+x+'</div>'});
+  for(var k=0;k<lead;k++)g+='<div class="sp"></div>';
   for(var d=1;d<=n;d++){
-    var tg=bln+"-"+("0"+d).slice(-2);
-    if(tg<p.mulai||tg>p.selesai||tg>today)continue;
-    var r=pkRec(p.id,tg),dow=new Date(y,mo-1,d).getDay();
-    if(!r&&dow===0)continue;
-    var badge,sub="";
-    if(r&&r.st==="H"){
-      badge='<span class="pkb ontime">Hadir</span>'+pkLateTag(r);
-      sub=(pkJam(r)?'Masuk <b>'+esc(pkJam(r))+'</b>':'Jam masuk belum diisi')+(r.lin?' \u00b7 <a href="'+esc(pkMap(r.lin))+'" target="_blank" rel="noopener">Lokasi</a>':'');
-    }else if(r&&r.st){
-      badge='<span class="pkb '+(r.st==="A"?'late':'warn')+'">'+esc(PK_ST[r.st])+'</span>';
-      sub='Keterangan: '+(r.ket?esc(r.ket):'<i>belum diisi</i>');
-    }else{
-      badge='<span class="pkb">Belum diabsen</span>';sub='Admin perlu menginput status kehadiran';
-    }
-    rows+='<div class="pkd-r'+(first?' first':'')+'"><div><div class="pkd-d">'+PK_HR[dow].slice(0,3)+', '+esc(fmtD(tg))+'</div><div class="pkd-s">'+sub+'</div></div>'
-      +'<div class="pkd-b">'+badge+'<button type="button" class="pkd-go" data-go="'+tg+'">'+(r&&r.st?'Ubah':'Input status')+'</button></div></div>';
-    first=0;
+    var tg=bln+"-"+("0"+d).slice(-2),r=pkRec(p.id,tg),dow=new Date(y,mo-1,d).getDay();
+    var inP=tg>=p.mulai&&tg<=p.selesai,cls="dc",sm="";
+    if(!inP){cls+=" off"}
+    else if(r&&r.st==="H"){cls+=" h";sm=pkJam(r)?'<small'+(pkLate(r)?' class="tl"':'')+'>'+esc(pkJam(r))+'</small>':'<small>Hadir</small>'}
+    else if(r&&r.st){cls+=" "+r.st.toLowerCase();sm='<small>'+esc(PK_ST[r.st])+'</small>'}
+    else if(tg<=today&&dow!==0){cls+=" no";sm='<small>\u2013</small>'}
+    if(tg===today)cls+=" today";
+    if(tg===sel)cls+=" sel";
+    g+='<button type="button" class="'+cls+'"'+(inP?' data-cal="'+tg+'"':' disabled')+'><b>'+d+'</b>'+sm+'</button>';
   }
+  var pn="";
+  if(sel&&sel.slice(0,7)===bln){
+    var r2=pkRec(p.id,sel),dw=new Date(sel+"T00:00:00").getDay(),badge,sub="";
+    if(r2&&r2.st==="H"){
+      badge='<span class="pkb ontime">Hadir</span> '+pkLateTag(r2);
+      sub=(pkJam(r2)?'Masuk <b>'+esc(pkJam(r2))+'</b>':'Jam masuk belum diisi')+(r2.lin?' \u00b7 <a href="'+esc(pkMap(r2.lin))+'" target="_blank" rel="noopener">Lihat lokasi</a>':'');
+    }else if(r2&&r2.st){
+      badge='<span class="pkb '+(r2.st==="A"?'late':'warn')+'">'+esc(PK_ST[r2.st])+'</span>';
+      sub='Keterangan: '+(r2.ket?esc(r2.ket):'<i>belum diisi</i>');
+    }else{
+      badge='<span class="pkb">Belum diabsen</span>';sub='Admin perlu menginput status kehadiran.';
+    }
+    pn='<div class="pkc" style="margin-top:12px"><div class="pkh"><b>'+PK_HR[dw]+', '+esc(fmtD(sel))+'</b></div>'
+      +'<div style="margin-top:6px">'+badge+'</div><div class="sub" style="margin:6px 0 0">'+sub+'</div>'
+      +'<button type="button" class="b o" data-go="'+sel+'" style="margin-top:10px">'+(r2&&r2.st?'Ubah status':'Input status')+'</button></div>';
+  }else pn='<div class="sub" style="margin:10px 0 0">Ketuk tanggal untuk melihat keterangan atau mengubah status.</div>';
   return '<div class="c accent" id="pkDet"><div class="section-title">'+ic("user")+' Detail Absensi</div>'
    +'<div><b>'+esc(p.nama)+'</b></div><div class="sub" style="margin:2px 0 0">'+esc(p.sekolah)+(p.bagian?' \u00b7 '+esc(p.bagian):'')+' \u00b7 '+esc(lpMonthName(bln))+'</div>'
-   +'<div class="sub" style="margin:6px 0 8px"><b>'+esc(pkCntTxt(pkCount(p.id,bln)))+'</b></div>'
-   +(rows||'<div class="sub" style="margin:0">Belum ada hari PKL di bulan ini.</div>')
+   +'<div class="sub" style="margin:6px 0 0"><b>'+esc(pkCntTxt(pkCount(p.id,bln)))+'</b></div>'
+   +'<div class="pkdc">'+g+'</div>'
+   +'<div class="pkleg"><span><i style="background:rgba(34,197,94,.3);border-color:#22c55e"></i>Hadir (jam masuk)</span><span><i style="background:rgba(59,130,246,.3);border-color:#3b82f6"></i>Izin</span><span><i style="background:rgba(245,158,11,.3);border-color:#f59e0b"></i>Sakit</span><span><i style="background:rgba(239,68,68,.3);border-color:#ef4444"></i>Alpa</span><span><i style="border-style:dashed;border-color:var(--mu)"></i>Belum diabsen</span><span style="color:#dc2626">Jam merah = telat</span></div>'
+   +pn
    +'<button type="button" class="b o" id="pkDetX" style="margin-top:12px">Tutup detail</button></div>';
 }
 /* form keterangan untuk status Izin / Sakit / Alpa */
@@ -3175,7 +3205,7 @@ function pkTabAbs(m){
   var tg=pkS.tglA,act=pkActiveOn(tg);
   var h='<div class="c accent"><div class="section-title">'+ic("check")+' Absensi PKL</div>'
    +'<label>Tanggal</label><input id="pkAbsTgl" type="date" value="'+esc(tg)+'">'
-   +'<div class="sub" style="margin:8px 0 0">'+(tg===today?'Hari ini':esc(fmtD(tg)))+' \u00b7 '+act.length+' peserta PKL aktif. Perubahan tersimpan otomatis. Tombol Masuk sekarang memakai foto selfie dan lokasi; foto diunggah ke Google Drive dan dihapus otomatis setelah 2 hari.</div></div>';
+   +'<div class="sub" style="margin:8px 0 0">'+(tg===today?'Hari ini':esc(fmtD(tg)))+' \u00b7 '+act.length+' peserta PKL aktif. Perubahan tersimpan otomatis. Absen selfie dilakukan peserta lewat halaman absen mereka; foto disimpan di Google Drive dan dihapus otomatis setelah 2 hari.</div></div>';
   if(!act.length)h+='<div class="c accent"><div class="sub" style="margin:0">Tidak ada peserta PKL yang aktif di tanggal ini.</div></div>';
   act.forEach(function(p){
     var r=pkRec(p.id,tg)||{},chips=["H","I","S","A"].map(function(k){
@@ -3186,7 +3216,7 @@ function pkTabAbs(m){
      +'<div class="ch">'+chips+'</div>'
      +((r.st&&r.st!=="H")?'<div class="sub" style="margin:8px 0 0"><b>Keterangan:</b> '+(r.ket?esc(r.ket):'<i>belum diisi</i>')+' \u00b7 <a href="#" data-k="'+esc(p.id)+'">Ubah</a></div>':'')
      +'<div style="margin-top:10px"><label>Jam masuk (batas 08:00)</label><input type="time" data-t="in" data-id="'+esc(p.id)+'" value="'+esc(pkJam(r))+'">'+(pkLateTag(r)?'<div style="margin-top:8px">'+pkLateTag(r)+'</div>':'')+'</div>'
-     +'<div class="pka"><button type="button" class="b opl-act" data-n="in" data-id="'+esc(p.id)+'">Masuk sekarang (selfie)</button></div>'+pkProof(r)+'</div>';
+     +pkProof(r)+'</div>';
   });
   /* rekap bulanan */
   var bln=pkS.bln,bs=bln+"-01",be=bln+"-31";
@@ -3211,7 +3241,7 @@ function pkTabAbs(m){
     pkGet(im.getAttribute("data-ph")).then(function(v){if(v)im.src=v;else if(fu)im.src=fu;else im.style.display="none"}).catch(function(){if(fu)im.src=fu;else im.style.display="none"});
   });
   $("pkAbsTgl").onchange=function(){pkS.tglA=this.value||today;pkRender()};
-  $("pkBln").onchange=function(){pkS.bln=this.value||today.slice(0,7);pkS.det="";pkRender()};
+  $("pkBln").onchange=function(){pkS.bln=this.value||today.slice(0,7);pkS.det="";pkS.detDay="";pkRender()};
   $("pkSch").onchange=function(){pkS.sch=this.value;pkRender()};
   function save(pid,fn,rid){
     var r=pkRec(pid,tg);
@@ -3257,9 +3287,12 @@ function pkTabAbs(m){
   });
   Array.prototype.forEach.call(m.querySelectorAll("[data-det]"),function(b){
     b.onclick=function(){
-      pkS.det=b.getAttribute("data-det");pkRender();
+      pkS.det=b.getAttribute("data-det");pkS.detDay="";pkRender();
       setTimeout(function(){var e=$("pkDet");if(e)e.scrollIntoView({behavior:"smooth",block:"start"})},60);
     };
+  });
+  Array.prototype.forEach.call(m.querySelectorAll("[data-cal]"),function(b){
+    b.onclick=function(){var y=window.scrollY;pkS.detDay=b.getAttribute("data-cal");pkRender();window.scrollTo(0,y)};
   });
   var dx=$("pkDetX");if(dx)dx.onclick=function(){pkS.det="";pkRender()};
   Array.prototype.forEach.call(m.querySelectorAll("[data-go]"),function(b){
