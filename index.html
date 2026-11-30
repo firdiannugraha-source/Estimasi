@@ -3149,20 +3149,21 @@ function pkBackfill(){
   if(pkBfAsk||!canDel()||$("vpkl").classList.contains("hide"))return;
   var cand=PKL.list.filter(function(p){
     var n=String(p.nama||"").toLowerCase();
-    return p.status==="acc"&&p.bf!==2&&PK_BF_NAMA.some(function(k){return n.indexOf(k)>-1})&&pkBfDates(p).length;
+    return p.status==="acc"&&p.bf!==3&&PK_BF_NAMA.some(function(k){return n.indexOf(k)>-1})&&pkBfDates(p).length;
   });
   if(!cand.length)return;
   pkBfAsk=1;
   var info=cand.map(function(p){var ds=pkBfDates(p);return "- "+p.nama+": "+fmtD(ds[0])+" s/d "+fmtD(ds[ds.length-1])+" ("+ds.length+" hari)"}).join("\n");
-  if(!confirm("Isi absensi otomatis untuk peserta yang belum terekam?\n\n"+info+"\n\nSenin-Sabtu dianggap masuk jam "+PK_BF_JAM+"; tanggal "+PK_BF_IZIN+" dianggap Izin. Hari yang sudah ada datanya tidak diubah."))return;
+  if(!confirm("Isi absensi otomatis untuk peserta yang belum terekam?\n\n"+info+"\n\nSenin-Sabtu dianggap masuk jam "+PK_BF_JAM+"; tanggal "+PK_BF_IZIN+" dianggap Izin. Data yang sudah ada di tanggal tersebut akan ditimpa."))return;
   cand.forEach(function(p){
     pkBfDates(p).forEach(function(tg){
-      if(pkRec(p.id,tg))return;
-      var izin=+tg.slice(8)===PK_BF_IZIN,r={id:"bf"+p.id+"_"+tg.replace(/-/g,""),pkl:p.id,tgl:tg,st:izin?"I":"H",in:izin?"":PK_BF_JAM,out:""};
+      var izin=+tg.slice(8)===PK_BF_IZIN,r=pkRec(p.id,tg);
+      if(!r){r={id:"bf"+p.id+"_"+tg.replace(/-/g,""),pkl:p.id,tgl:tg};PKL.abs.push(r)}
+      else{delete r.lin;delete r.ft;delete r.fq;delete r.furl;delete r.ket}   /* timpa data yang sudah ada */
+      r.st=izin?"I":"H";r.in=izin?"":PK_BF_JAM;r.out="";
       if(izin)r.ket="Izin";
-      PKL.abs.push(r);
     });
-    p.bf=2;
+    p.bf=3;
   });
   pkSv(true);toast("Absensi otomatis terisi");
   if(!$("vpkl").classList.contains("hide"))pkRender();
