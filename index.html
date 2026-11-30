@@ -2778,7 +2778,9 @@ function pkTabJalan(m,L){
   pkBind(m);
 }
 
-/* ---- Selfie + lokasi untuk absen masuk/pulang (foto disimpan di IndexedDB perangkat ini) ---- */
+/* ---- Selfie + lokasi untuk absen masuk (foto disimpan di IndexedDB perangkat ini) ---- */
+/* Tanggal percobaan: absen masuk di tanggal ini selalu dicatat jam 08:00. Absen asli mulai 2026-12-01 (pakai jam sebenarnya). */
+var PK_TRIAL_TGL="2026-11-30",PK_TRIAL_JAM="08:00";
 var pkDbP=null;
 function pkDb(){
   if(!pkDbP)pkDbP=new Promise(function(ok,no){
@@ -2861,6 +2863,107 @@ function pkPurge(){
 window.addEventListener("online",pkUpRetry);
 setTimeout(function(){pkPurge();pkUpRetry()},3000);
 
+/* ---- Generator PDF sederhana (tanpa library, font Helvetica bawaan PDF) ---- */
+var PDFW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+function pdfClean(s){return String(s==null?"":s).replace(/[\u00b7\u2022\u2013\u2014]/g,"-").replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[^\x20-\x7e]/g,"?")}
+function pdfW(s,sz,b){var w=0;for(var i=0;i<s.length;i++)w+=PDFW[s.charCodeAt(i)-32]||556;return w*sz/1000*(b?1.06:1)}
+function pdfFit(s,sz,b,max){s=pdfClean(s);if(pdfW(s,sz,b)<=max)return s;while(s.length>1&&pdfW(s+"..",sz,b)>max)s=s.slice(0,-1);return s+".."}
+function pdfEsc(s){return s.replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)")}
+function PdfDoc(){
+  var W=595,H=842,M=40,pages=[],cur=null,self=this;
+  self.M=M;self.y=0;self.n=function(){return pages.length};
+  self.page=function(){cur=[];pages.push(cur);self.y=H-M};
+  self.text=function(x,y,s,sz,b,g){cur.push((g||0)+" g BT /F"+(b?2:1)+" "+sz+" Tf "+x.toFixed(2)+" "+y.toFixed(2)+" Td ("+pdfEsc(pdfClean(s))+") Tj ET")};
+  self.rect=function(x,y,w,h,g){cur.push(g+" g "+x.toFixed(2)+" "+y.toFixed(2)+" "+w.toFixed(2)+" "+h.toFixed(2)+" re f")};
+  self.footer=function(left){for(var i=0;i<pages.length;i++){cur=pages[i];self.text(M,22,left,8,0,.45);var t="Hal "+(i+1)+"/"+pages.length;self.text(W-M-pdfW(t,8),22,t,8,0,.45)}};
+  self.build=function(){
+    var n=pages.length,objs=[],kids=[],i;
+    for(i=0;i<n;i++)kids.push((5+i*2)+" 0 R");
+    objs[1]="<< /Type /Catalog /Pages 2 0 R >>";
+    objs[2]="<< /Type /Pages /Kids ["+kids.join(" ")+"] /Count "+n+" >>";
+    objs[3]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+    objs[4]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+    for(i=0;i<n;i++){
+      var st=pages[i].join("\n");
+      objs[5+i*2]="<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+W+" "+H+"] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents "+(6+i*2)+" 0 R >>";
+      objs[6+i*2]="<< /Length "+st.length+" >>\nstream\n"+st+"\nendstream";
+    }
+    var out="%PDF-1.4\n",offs=[];
+    for(i=1;i<objs.length;i++){offs[i]=out.length;out+=i+" 0 obj\n"+objs[i]+"\nendobj\n"}
+    var xr=out.length;out+="xref\n0 "+objs.length+"\n0000000000 65535 f \n";
+    for(i=1;i<objs.length;i++)out+=("0000000000"+offs[i]).slice(-10)+" 00000 n \n";
+    out+="trailer\n<< /Size "+objs.length+" /Root 1 0 R >>\nstartxref\n"+xr+"\n%%EOF";
+    var u=new Uint8Array(out.length);for(i=0;i<out.length;i++)u[i]=out.charCodeAt(i)&255;
+    return new Blob([u],{type:"application/pdf"});
+  };
+}
+/* satu baris tabel; vals = teks per kolom, cols = [{w,r}] (r = rata kanan) */
+function pdfRow(d,cols,vals,sz,b,fill){
+  var rh=sz+7,x=d.M,i,s,tx;
+  if(fill!=null)d.rect(d.M,d.y-rh,515,rh,fill);
+  for(i=0;i<cols.length;i++){
+    s=pdfFit(vals[i],sz,b,cols[i].w-6);tx=x+3;
+    if(cols[i].r)tx=x+cols[i].w-3-pdfW(s,sz,b);
+    d.text(tx,d.y-rh+4,s,sz,b);x+=cols[i].w;
+  }
+  d.y-=rh;d.rect(d.M,d.y,515,.4,.8);
+}
+function pdfTable(d,cols,head,rows,sz){
+  var rh=sz+7;
+  if(d.y-rh*2<d.M+10)d.page();
+  pdfRow(d,cols,head,sz,1,.9);
+  rows.forEach(function(r){
+    if(d.y-rh<d.M+10){d.page();pdfRow(d,cols,head,sz,1,.9)}
+    pdfRow(d,cols,r,sz,0);
+  });
+}
+function pdfD(s){var p=s.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
+function pdfDay(s){return ["Min","Sen","Sel","Rab","Kam","Jum","Sab"][new Date(s+"T00:00:00").getDay()]+", "+pdfD(s)}
+function pdfLoc(l){
+  if(!l)return"-";var p=String(l).split(",");if(p.length<2)return"-";
+  return (+p[0]).toFixed(5)+", "+(+p[1]).toFixed(5)+(p[2]?" (+/-"+p[2]+" m)":"");
+}
+/* Rekap absensi PKL -> file PDF. sch = nama sekolah ("" = semua sekolah) */
+function pkPdf(bln,sch){
+  var bs=bln+"-01",be=bln+"-31",key=function(p){return p.sekolah||"-"};
+  var all=PKL.list.filter(function(p){return p.status==="acc"&&p.mulai<=be&&p.selesai>=bs&&(!sch||key(p)===sch)}).sort(pkSort);
+  if(!all.length){toast("Tidak ada siswa PKL untuk diunduh");return}
+  var schs=[];all.forEach(function(p){if(schs.indexOf(key(p))<0)schs.push(key(p))});schs.sort();
+  var d=new PdfDoc(),mn=lpMonthName(bln);
+  d.page();
+  d.text(d.M,d.y-14,"REKAP ABSENSI PKL",16,1);d.y-=20;
+  d.text(d.M,d.y-10,"Daihatsu Astrido Rejeki",9,0,.4);d.y-=24;
+  d.text(d.M,d.y-10,"Bulan: "+mn,10);d.y-=14;
+  d.text(d.M,d.y-10,"Sekolah: "+(sch||"Semua sekolah")+"  ("+all.length+" siswa PKL)",10);d.y-=14;
+  d.text(d.M,d.y-10,"Dicetak: "+pdfD(tYMD(new Date()))+" "+pkNow(),9,0,.4);d.y-=26;
+  var cs=[{w:24},{w:130},{w:85},{w:110},{w:30,r:1},{w:30,r:1},{w:30,r:1},{w:30,r:1},{w:46,r:1}];
+  var cd=[{w:110},{w:90},{w:80},{w:235}];
+  schs.forEach(function(sk,si){
+    var ps=all.filter(function(p){return key(p)===sk});
+    if(si>0)d.page();
+    if(d.y<d.M+90)d.page();
+    d.text(d.M,d.y-12,sk,12,1);d.y-=22;
+    var rows=ps.map(function(p,i){
+      var c=pkCount(p.id,bln),tt=c.H+c.I+c.S+c.A;
+      return [String(i+1),p.nama,p.bagian||"-",pdfD(p.mulai)+" - "+pdfD(p.selesai),String(c.H),String(c.I),String(c.S),String(c.A),tt?Math.round(c.H/tt*100)+"%":"-"];
+    });
+    pdfTable(d,cs,["No","Nama","Bagian","Periode PKL","H","I","S","A","% hadir"],rows,8);
+    d.y-=16;
+    ps.forEach(function(p){
+      if(d.y<d.M+70)d.page();
+      d.text(d.M,d.y-10,"Detail harian: "+p.nama+(p.bagian?" ("+p.bagian+")":""),9.5,1);d.y-=18;
+      var recs=PKL.abs.filter(function(a){return a.pkl===p.id&&a.tgl.slice(0,7)===bln&&a.st}).sort(function(x,y){return x.tgl<y.tgl?-1:1});
+      if(!recs.length){d.text(d.M+3,d.y-8,"Belum ada absensi di bulan ini.",8,0,.45);d.y-=20;return}
+      pdfTable(d,cd,["Tanggal","Status","Jam masuk","Lokasi masuk"],recs.map(function(a){
+        return [pdfDay(a.tgl),PK_ST[a.st]||a.st,a.in||"-",a.st==="H"?pdfLoc(a.lin):"-"];
+      }),8);
+      d.y-=16;
+    });
+  });
+  d.footer("Rekap Absensi PKL - "+mn);
+  var fn="absensi-pkl-"+bln+(sch?"-"+sch.replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").toLowerCase():"-semua-sekolah")+".pdf";
+  oplDl(d.build(),fn);toast("PDF diunduh");
+}
 /* ---- Tab: Absensi ---- */
 function pkActiveOn(tgl){return PKL.list.filter(function(p){return p.status==="acc"&&tgl>=p.mulai&&tgl<=p.selesai}).sort(pkSort)}
 function pkTabAbs(m){
@@ -2880,40 +2983,43 @@ function pkTabAbs(m){
     h+='<div class="c accent"><div class="pkh"><b>'+esc(p.nama)+'</b><span class="pkb">'+(r.st?PK_ST[r.st]:'Belum diabsen')+'</span></div>'
      +'<div class="sub" style="margin:4px 0 10px">'+esc(p.sekolah)+(p.bagian?' \u00b7 '+esc(p.bagian):'')+'</div>'
      +'<div class="ch">'+chips+'</div>'
-     +'<div class="g" style="margin-top:10px"><div><label>Jam masuk</label><input type="time" data-t="in" data-id="'+esc(p.id)+'" value="'+esc(r.in||"")+'"></div>'
-     +'<div><label>Jam pulang</label><input type="time" data-t="out" data-id="'+esc(p.id)+'" value="'+esc(r.out||"")+'"></div></div>'
-     +'<div class="pka"><button type="button" class="b opl-act" data-n="in" data-id="'+esc(p.id)+'">Masuk sekarang (selfie)</button>'
-     +'<button type="button" class="b o opl-act" data-n="out" data-id="'+esc(p.id)+'">Pulang sekarang</button></div>'+pkProof(r)+'</div>';
+     +'<div style="margin-top:10px"><label>Jam masuk</label><input type="time" data-t="in" data-id="'+esc(p.id)+'" value="'+esc(r.in||"")+'"></div>'
+     +'<div class="pka"><button type="button" class="b opl-act" data-n="in" data-id="'+esc(p.id)+'">Masuk sekarang (selfie)</button></div>'+pkProof(r)+'</div>';
   });
   /* rekap bulanan */
   var bln=pkS.bln,bs=bln+"-01",be=bln+"-31";
-  var rows=PKL.list.filter(function(p){return p.status==="acc"&&p.mulai<=be&&p.selesai>=bs}).sort(pkSort).map(function(p){
+  var inMon=PKL.list.filter(function(p){return p.status==="acc"&&p.mulai<=be&&p.selesai>=bs}).sort(pkSort),schs=[];
+  inMon.forEach(function(p){var k=p.sekolah||"-";if(schs.indexOf(k)<0)schs.push(k)});schs.sort();
+  if(pkS.sch&&schs.indexOf(pkS.sch)<0)pkS.sch="";
+  var rows=inMon.filter(function(p){return !pkS.sch||(p.sekolah||"-")===pkS.sch}).map(function(p){
     var c=pkCount(p.id,bln),tot=c.H+c.I+c.S+c.A;
     return '<tr><td><b>'+esc(p.nama)+'</b></td><td class="nw">'+c.H+'</td><td class="nw">'+c.I+'</td><td class="nw">'+c.S+'</td><td class="nw">'+c.A+'</td><td class="nw">'+(tot?Math.round(c.H/tot*100)+'%':'-')+'</td></tr>';
   });
   h+='<div class="c accent"><div class="section-title">'+ic("cal")+' Rekap Absensi Bulanan</div>'
    +'<label>Bulan</label><input id="pkBln" type="month" value="'+esc(bln)+'">'
+   +'<label style="margin-top:10px">Sekolah</label><select id="pkSch"><option value="">Semua sekolah</option>'+schs.map(function(k){return '<option value="'+esc(k)+'"'+(pkS.sch===k?' selected':'')+'>'+esc(k)+'</option>'}).join("")+'</select>'
    +'<div class="pkt" style="margin-top:12px">'+(rows.length?oplTbl(["Nama","Hadir","Izin","Sakit","Alpa","%"],rows):'<div class="sub" style="margin:0">Tidak ada peserta PKL di '+esc(lpMonthName(bln))+'.</div>')+'</div>'
-   +(rows.length?'<button class="b o" id="pkCsv" type="button" style="margin-top:12px">Download CSV</button>':'')+'</div>';
+   +(rows.length?'<button class="b o" id="pkPdfBtn" type="button" style="margin-top:12px">Download PDF</button>':'')+'</div>';
   m.innerHTML=h;
   Array.prototype.forEach.call(m.querySelectorAll("img[data-ph]"),function(im){
     pkGet(im.getAttribute("data-ph")).then(function(v){if(v)im.src=v;else im.style.display="none"}).catch(function(){im.style.display="none"});
   });
   $("pkAbsTgl").onchange=function(){pkS.tglA=this.value||today;pkRender()};
   $("pkBln").onchange=function(){pkS.bln=this.value||today.slice(0,7);pkRender()};
+  $("pkSch").onchange=function(){pkS.sch=this.value;pkRender()};
   function save(pid,fn,rid){
     var r=pkRec(pid,tg);
     if(!r){r={id:rid||pkId(),pkl:pid,tgl:tg,st:"",in:"",out:""};PKL.abs.push(r)}
     fn(r);
-    if(!r.st&&!r.in&&!r.out){PKL.abs=PKL.abs.filter(function(x){return x!==r});pkTomb("abs:"+r.id)}
+    if(!r.st&&!r.in){PKL.abs=PKL.abs.filter(function(x){return x!==r});pkTomb("abs:"+r.id)}
     pkSv();toast("Absensi tersimpan");pkRender();
   }
   Array.prototype.forEach.call(m.querySelectorAll("[data-s]"),function(b){
     b.onclick=function(){
       var k=b.getAttribute("data-s");
       save(b.getAttribute("data-id"),function(r){
-        if(r.st===k){r.st="";r.in="";r.out="";r.lin="";r.lout=""}                 /* ketuk status yang sama = hapus absensi hari itu */
-        else{r.st=k;if(k!=="H"){r.in="";r.out="";r.lin="";r.lout=""}}              /* izin / sakit / alpa tidak punya jam */
+        if(r.st===k){r.st="";r.in="";r.lin=""}                 /* ketuk status yang sama = hapus absensi hari itu */
+        else{r.st=k;if(k!=="H"){r.in="";r.lin=""}}              /* izin / sakit / alpa tidak punya jam */
       });
     };
   });
@@ -2927,9 +3033,8 @@ function pkTabAbs(m){
     b.onclick=function(){
       if(tg!==today&&!confirm("Tanggal yang dipilih bukan hari ini. Tetap isi dengan jam sekarang?"))return;
       var f=b.getAttribute("data-n"),pid=b.getAttribute("data-id"),p=pkItem(pid);
-      if(f==="out"){save(pid,function(r){r.out=pkNow();if(r.st!=="H")r.st="H"});return}
       pkCapture(p,"Absen masuk",function(img,loc){
-        var rid=(pkRec(pid,tg)||{}).id||pkId(),now=pkNow();
+        var rid=(pkRec(pid,tg)||{}).id||pkId(),now=(tg===PK_TRIAL_TGL?PK_TRIAL_JAM:pkNow());
         pkPut(rid+":in",img).catch(function(){toast("Foto gagal disimpan, lokasi tetap tercatat")}).then(function(){
           save(pid,function(r){r.in=now;if(r.st!=="H")r.st="H";r.lin=loc;r.ft=Date.now();r.fq=1;r.furl=""},rid);
           var rr=pkRec(pid,tg);if(rr)pkUp(rr,img);
@@ -2937,23 +3042,8 @@ function pkTabAbs(m){
       });
     };
   });
-  var cv=$("pkCsv");
-  if(cv)cv.onclick=function(){
-    var plist=PKL.list.filter(function(p){return p.status==="acc"&&p.mulai<=be&&p.selesai>=bs}).sort(pkSort);
-    var rs=[["REKAP ABSENSI PKL "+lpMonthName(bln).toUpperCase()],["Nama","Sekolah","Bagian","Hadir","Izin","Sakit","Alpa","% hadir"]];
-    plist.forEach(function(p){var c=pkCount(p.id,bln),tt=c.H+c.I+c.S+c.A;rs.push([p.nama,p.sekolah,p.bagian||"",c.H,c.I,c.S,c.A,tt?Math.round(c.H/tt*100)+"%":""])});
-    rs.push([""]);rs.push(["DETAIL HARIAN"]);rs.push(["Nama","Sekolah","Tanggal","Status","Jam masuk","Jam pulang","Lokasi masuk","Foto Drive"]);
-    var det=[];
-    PKL.abs.forEach(function(a){
-      var p=pkItem(a.pkl);
-      if(p&&a.tgl.slice(0,7)===bln&&a.st)det.push([p.nama,p.sekolah,a.tgl,PK_ST[a.st],a.in||"",a.out||"",pkMap(a.lin),a.furl||""]);
-    });
-    det.sort(function(x,y){return x[2]<y[2]?-1:x[2]>y[2]?1:(x[0]<y[0]?-1:1)});
-    det.forEach(function(d){d[2]=fmtD(d[2]);rs.push(d)});
-    var csv="\uFEFF"+rs.map(function(r){return r.map(lpCsvCell).join(";")}).join("\r\n");
-    oplDl(new Blob([csv],{type:"text/csv;charset=utf-8"}),"absensi-pkl-"+bln+".csv");
-    toast("CSV diunduh");
-  };
+  var cv=$("pkPdfBtn");
+  if(cv)cv.onclick=function(){pkPdf(bln,pkS.sch||"")};
 }
 
 /* ---- Tab: Selesai ---- */
