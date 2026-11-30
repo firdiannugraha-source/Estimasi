@@ -59,15 +59,14 @@ body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:col
 .vf{position:relative;border-radius:26px;overflow:hidden;background:linear-gradient(180deg,#8d909a,#a9acb5);aspect-ratio:1/.9;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 .vf video,.vf img.pv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
 .vf video{transform:scaleX(-1)}
-.pill{position:absolute;top:10px;z-index:3;display:flex;align-items:center;gap:7px;max-width:calc(50% - 14px);padding:7px 11px 7px 9px;border-radius:999px;background:rgba(40,44,56,.72);color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font-size:10.5px;line-height:1.25}
+.vtop{display:flex;gap:8px;margin-bottom:8px}
+.pill{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:7px;padding:7px 11px 7px 9px;border-radius:999px;background:#282c38;color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font-size:10.5px;line-height:1.25}
 .pill svg{flex:none;width:22px;height:22px}
 .pill b{display:block;font-weight:500}
 .pill span{display:block;opacity:.92}
-.pl{left:10px}
-.gp{right:10px}
 .gp svg{color:#3ddc84}
 .gp.bad svg{color:#ff8a80}
-.fr{position:absolute;left:50%;top:47%;width:54%;aspect-ratio:1/1.04;transform:translate(-50%,-50%);pointer-events:none;z-index:2}
+.fr{position:absolute;left:50%;top:50%;width:54%;aspect-ratio:1/1.04;transform:translate(-50%,-50%);pointer-events:none;z-index:2}
 .fr i{position:absolute;width:30px;height:30px;border:3.5px solid rgba(255,255,255,.95)}
 .fr i:nth-child(1){top:0;left:0;border-right:0;border-bottom:0;border-top-left-radius:16px}
 .fr i:nth-child(2){top:0;right:0;border-left:0;border-bottom:0;border-top-right-radius:16px}
@@ -76,11 +75,11 @@ body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:col
 .vf.fok .fr i{border-color:#5ee08a}
 .vf.fbad .fr i{border-color:#ff8a80}
 .vf.shot .fr,.vf.nocam .fr{display:none}
-.fbar{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;justify-content:center;gap:10px;padding:11px 12px;background:rgba(40,44,56,.74);color:#fff;font-size:12.5px;line-height:1.3;text-align:center;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.fbar{margin-top:8px;display:flex;align-items:center;justify-content:center;gap:10px;padding:11px 12px;border-radius:16px;background:#282c38;color:#fff;font-size:12.5px;line-height:1.3;text-align:center;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .fbar svg{flex:none;width:26px;height:26px;fill:none;stroke:#3ddc84;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .fbar.bad{color:#ffd9d5}
 .fbar.bad svg{stroke:#ff8a80}
-.nc{display:none;position:absolute;inset:0;z-index:1;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:48px 28px 56px;color:#fff;text-align:center;font-size:13px}
+.nc{display:none;position:absolute;inset:0;z-index:1;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:28px;color:#fff;text-align:center;font-size:13px}
 .nc svg{width:44px;height:44px;fill:#fff;opacity:.9}
 .vf.nocam .nc{display:flex}
 .vf.nocam.shot .nc{display:none}
@@ -126,6 +125,10 @@ select option:disabled{color:var(--mu)}
 .okc{text-align:center;padding:26px 8px 18px}
 .okc .big{width:88px;height:88px;border-radius:50%;background:#d7f3e1;color:var(--ok);display:grid;place-items:center;margin:0 auto 16px;animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
 .okc .big svg{width:48px;height:48px;fill:currentColor}
+.sti.spin{animation:spinx .85s ease-in-out}
+.sti.ok2{animation:pop2 .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes spinx{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes pop2{from{transform:scale(.4)}to{transform:none}}
 @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
 .okx{font-size:18px;font-weight:700;color:var(--ok);line-height:1.35}
 .okc .s{color:var(--mu);font-size:13px;margin-top:6px}
@@ -134,6 +137,8 @@ select option:disabled{color:var(--mu)}
 .status{position:relative;display:flex;align-items:center;margin-top:14px;padding:14px 10px 14px 22px;background:rgba(255,255,255,.97);border-radius:20px;box-shadow:0 8px 22px rgba(20,30,70,.14);overflow:hidden}
 .status:before{content:"";position:absolute;left:0;top:0;bottom:0;width:7px;background:linear-gradient(180deg,#e5142f,#b30a20)}
 .sti{flex:none;width:46px;height:46px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;margin-right:12px}
+.sti.no{background:#e5142f}
+.stx small.no{color:#e5142f}
 .sti svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .stx{flex:1;min-width:0;line-height:1.2}
 .stx small{display:block;font-size:12.5px;color:var(--ok);font-weight:500}
@@ -214,15 +219,14 @@ main.w{flex:1 0 auto;width:100%;box-sizing:border-box;padding-bottom:28px}
     </div>
 
     <div id="s2" class="scr" hidden>
+      <div class="vtop"><div class="pill pl"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.2 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.2L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg><div><b>Ambil Foto Selfie</b><span>untuk Absen</span></div></div><div class="pill gp" id="gps"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><div><b id="gt">Mencari Lokasi</b><span id="gs">Mohon tunggu…</span></div></div></div>
       <div class="vf" id="vf">
         <video id="vid" playsinline muted autoplay></video>
         <img class="pv" id="pv" alt="" hidden>
         <div class="nc"><svg viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.2 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.2L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg><div>Kamera langsung tidak aktif.<br>Tekan <b>Ambil Foto</b> untuk membuka kamera bawaan.</div></div>
-        <div class="pill pl"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.2 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.2L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg><div><b>Ambil Foto Selfie</b><span>untuk Absen</span></div></div>
-        <div class="pill gp" id="gps"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><div><b id="gt">Mencari Lokasi</b><span id="gs">Mohon tunggu…</span></div></div>
         <div class="fr"><i></i><i></i><i></i><i></i></div>
-        <div class="fbar" id="fc"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 9.5 4-1.2 7-5 7-9.5V6l-7-3z"/><path d="m9 12 2 2 4-4"/></svg><span id="fct">Foto akan digunakan sebagai bukti absensi</span></div>
       </div>
+      <div class="fbar" id="fc"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 9.5 4-1.2 7-5 7-9.5V6l-7-3z"/><path d="m9 12 2 2 4-4"/></svg><span id="fct">Foto akan digunakan sebagai bukti absensi</span></div>
       <div class="gm" id="gm"></div>
       <button class="btn p big" id="snap" disabled><svg viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.2 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.2L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg><span id="snapt">Ambil Foto</span></button>
       <button class="btn p big" id="send" hidden>Kirim Absen</button>
@@ -243,8 +247,8 @@ main.w{flex:1 0 auto;width:100%;box-sizing:border-box;padding-bottom:28px}
   </div>
 
   <div class="status" id="stc">
-    <div class="sti"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
-    <div class="stx"><small>Status Hari Ini</small><b id="stt">Belum Absen</b></div>
+    <div class="sti no" id="sti"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
+    <div class="stx"><small id="sts" class="no">Status Hari Ini</small><b id="stt">Belum Absen</b></div>
     <div class="scol"><div class="h"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Hadir</div><div class="v" id="sth">-</div></div>
   </div>
 </main>
@@ -285,6 +289,14 @@ var URL_GS="https://script.google.com/macros/s/AKfycbyK_UAfxtYtMhtSDgnG0-2qrsjOc
 var KODE="pkl-d469c93932";
 
 var $=function(i){return document.getElementById(i)};
+function setSt(ok){var i=$("sti");i.className="sti"+(ok?"":" no");i.innerHTML='<svg viewBox="0 0 24 24">'+(ok?'<path d="m5 12.5 4.5 4.5L19 7.5"/>':'<path d="M6 6l12 12M18 6L6 18"/>')+'</svg>';$("sts").className=ok?"":"no"}
+function okAnim(){
+  var i=$("sti");
+  setSt(false);void i.offsetWidth;i.classList.add("spin");
+  setTimeout(function(){
+    setSt(true);i.classList.add("ok2");$("stt").textContent="Sudah Absen";
+  },850);
+}
 var P=[],cur=null,loc=null,locErr=false,stream=null,img="",tglSrv="";
 var BKL={lat:-6.702038,lng:108.496141,r:200},locOk=false;
 var FM=null,ref=null,refReady=false,faceOk=false,camFail=false,enr=[],lastEnr=0,loopId=0,wj=null,FTH=0.5,ENR_N=4;
@@ -308,7 +320,7 @@ function load(){
   fetch(URL_GS+"?absen=1&kode="+encodeURIComponent(KODE)).then(function(r){return r.json()}).then(function(d){
     if(!d.ok)throw new Error(d.error);
     P=d.rows;tglSrv=d.tgl;
-    var t=d.tgl.split("-");$("tgl").textContent="Tanggal "+t[2]+"/"+t[1]+"/"+t[0]+" · pilih namamu lewat tombol ☰";
+    $("tgl").textContent="";
     var h='<option value="">— Pilih nama —</option>';
     P.forEach(function(p){
       h+='<option value="'+p.id+'"'+(p.done?' disabled':'')+'>'+p.nama.replace(/</g,"&lt;")+(p.sekolah?' · '+p.sekolah.replace(/</g,"&lt;"):'')+(p.done?' ✓ sudah absen '+p.done:'')+'</option>';
@@ -428,7 +440,7 @@ function startCam(){
 $("go").onclick=function(){
   cur=null;P.forEach(function(p){if(p.id===$("nm").value)cur=p});
   if(!cur)return;
-  $("stt").textContent="Belum Absen";$("sth").textContent="-";clock();show("s2");ref=null;refReady=false;startCam();gps();faceInit();
+  $("stt").textContent="Belum Absen";setSt(false);$("sth").textContent="-";clock();show("s2");ref=null;refReady=false;startCam();gps();faceInit();
 };
 $("back").onclick=function(){stopCam();show("s1");load()};
 
@@ -465,7 +477,7 @@ $("send").onclick=function(){
   var ll=loc.latitude.toFixed(6)+","+loc.longitude.toFixed(6)+","+Math.round(loc.accuracy);
   fetch(URL_GS,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({absen:1,kode:KODE,pid:cur.id,img:img,loc:ll,wajah:wj})})
   .then(function(r){return r.json()}).then(function(d){
-    if(d.ok){$("stt").textContent="Sudah Absen";$("sth").textContent=d.jam;$("okt").textContent="Absen masuk tercatat pukul "+d.jam+(d.daftar?". Wajah kamu sudah terdaftar.":"");show("s3");return}
+    if(d.ok){$("sth").textContent=d.jam;$("okt").textContent="Absen masuk tercatat pukul "+d.jam+(d.daftar?". Wajah kamu sudah terdaftar.":"");show("s3");okAnim();return}
     $("e2").textContent=d.error==="sudah"?"Kamu sudah absen hari ini pukul "+d.jam+".":d.error==="peserta"?"Kamu tidak terdaftar aktif hari ini. Hubungi admin.":d.error==="kode"?"Kode absen salah. Hubungi admin.":d.error==="area"?"Lokasi kamu di luar area bengkel ("+d.jarak+" m). Dekati bengkel lalu coba lagi.":d.error==="cocok"?"Wajah tidak cocok dengan "+cur.nama+". Ulangi foto atau hubungi admin.":d.error==="wajah"?"Wajah tidak terbaca. Ulangi foto.":"Gagal menyimpan: "+d.error;
   }).catch(function(){$("e2").textContent="Gagal mengirim. Periksa koneksi lalu coba lagi."})
   .then(function(){b.disabled=false;b.textContent="Kirim Absen"});
