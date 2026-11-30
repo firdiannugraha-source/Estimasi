@@ -441,6 +441,7 @@ $("go").onclick=function(){
   cur=null;P.forEach(function(p){if(p.id===$("nm").value)cur=p});
   if(!cur)return;
   $("stt").textContent="Belum Absen";setSt(false);$("sth").textContent="-";clock();show("s2");ref=null;refReady=false;startCam();gps();faceInit();
+  var sn=$("snap");sn.style.scrollMarginBottom="20px";setTimeout(function(){sn.scrollIntoView({behavior:"smooth",block:"end"})},150);
 };
 $("back").onclick=function(){stopCam();show("s1");load()};
 
