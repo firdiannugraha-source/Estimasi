@@ -3136,6 +3136,37 @@ function pkPdf(bln,sch){
 }
 /* ---- Tab: Absensi ---- */
 function pkActiveOn(tgl){return PKL.list.filter(function(p){return p.status==="acc"&&tgl>=p.mulai&&tgl<=p.selesai}).sort(pkSort)}
+/* ---- Isi absensi otomatis untuk peserta yang belum terekam sejak awal PKL (sekali, setelah konfirmasi admin) ---- */
+var PK_BF_NAMA=["bagus","abdul"],PK_BF_START="2026-11-03",PK_BF_END="2026-11-30",PK_BF_JAM="07:30",PK_BF_IZIN=21,pkBfAsk=0;
+function pkBfDates(p){
+  var out=[],e=p.selesai<PK_BF_END?p.selesai:PK_BF_END,a=p.mulai>PK_BF_START?p.mulai:PK_BF_START;
+  if(!p.mulai||a>e)return out;
+  var d=pkYD(a),end=pkYD(e);
+  for(;d<=end;d.setDate(d.getDate()+1)){if(d.getDay()===0)continue;out.push(tYMD(d))}   /* Senin-Sabtu */
+  return out;
+}
+function pkBackfill(){
+  if(pkBfAsk||!canDel()||$("vpkl").classList.contains("hide"))return;
+  var cand=PKL.list.filter(function(p){
+    var n=String(p.nama||"").toLowerCase();
+    return p.status==="acc"&&p.bf!==2&&PK_BF_NAMA.some(function(k){return n.indexOf(k)>-1})&&pkBfDates(p).length;
+  });
+  if(!cand.length)return;
+  pkBfAsk=1;
+  var info=cand.map(function(p){var ds=pkBfDates(p);return "- "+p.nama+": "+fmtD(ds[0])+" s/d "+fmtD(ds[ds.length-1])+" ("+ds.length+" hari)"}).join("\n");
+  if(!confirm("Isi absensi otomatis untuk peserta yang belum terekam?\n\n"+info+"\n\nSenin-Sabtu dianggap masuk jam "+PK_BF_JAM+"; tanggal "+PK_BF_IZIN+" dianggap Izin. Hari yang sudah ada datanya tidak diubah."))return;
+  cand.forEach(function(p){
+    pkBfDates(p).forEach(function(tg){
+      if(pkRec(p.id,tg))return;
+      var izin=+tg.slice(8)===PK_BF_IZIN,r={id:"bf"+p.id+"_"+tg.replace(/-/g,""),pkl:p.id,tgl:tg,st:izin?"I":"H",in:izin?"":PK_BF_JAM,out:""};
+      if(izin)r.ket="Izin";
+      PKL.abs.push(r);
+    });
+    p.bf=2;
+  });
+  pkSv(true);toast("Absensi otomatis terisi");
+  if(!$("vpkl").classList.contains("hide"))pkRender();
+}
 function pkDetCard(pid,bln){
   var p=pid?pkItem(pid):null;if(!p)return"";
   var today=tYMD(new Date()),y=+bln.slice(0,4),mo=+bln.slice(5,7),n=new Date(y,mo,0).getDate();
@@ -3215,7 +3246,7 @@ function pkTabAbs(m){
      +'<div class="sub" style="margin:4px 0 10px">'+esc(p.sekolah)+(p.bagian?' \u00b7 '+esc(p.bagian):'')+'</div>'
      +'<div class="ch">'+chips+'</div>'
      +((r.st&&r.st!=="H")?'<div class="sub" style="margin:8px 0 0"><b>Keterangan:</b> '+(r.ket?esc(r.ket):'<i>belum diisi</i>')+' \u00b7 <a href="#" data-k="'+esc(p.id)+'">Ubah</a></div>':'')
-     +'<div style="margin-top:10px"><label>Jam masuk (batas 08:00)</label><input type="time" data-t="in" data-id="'+esc(p.id)+'" value="'+esc(pkJam(r))+'">'+(pkLateTag(r)?'<div style="margin-top:8px">'+pkLateTag(r)+'</div>':'')+'</div>'
+     +(r.st==="H"?'<div class="sub" style="margin:10px 0 0">Jam masuk: <b>'+(pkJam(r)?esc(pkJam(r)):'-')+'</b> \u00b7 batas 08:00 '+pkLateTag(r)+'</div>':'')
      +pkProof(r)+'</div>';
   });
   /* rekap bulanan */
@@ -3394,7 +3425,7 @@ function pkPush(){
 function pkSync(){
   if(!SHEET_ON||pkBusy||!navigator.onLine){pkInd();return}
   pkBusy=true;pkErr=false;pkInd();
-  pkPull().then(pkPush).then(function(){pkLast=Date.now()}).catch(function(e){pkErr=true;try{console.error(e)}catch(x){}}).then(function(){
+  pkPull().then(pkBackfill).then(pkPush).then(function(){pkLast=Date.now()}).catch(function(e){pkErr=true;try{console.error(e)}catch(x){}}).then(function(){
     pkBusy=false;pkInd();
     if(!pkErr&&(pkDirty().length||Object.keys(PKL.del).length))pkSyncSoon();
   });
