@@ -706,19 +706,33 @@ html,body{max-width:100%;overflow-x:hidden}
 .pkt .db-t{width:100%}
 .pkt .db-t th,.pkt .db-t td{padding:8px 6px;font-size:12.5px;min-width:0}
 .pkt .db-t td+td,.pkt .db-t th+th{text-align:center}
-.pkm{margin-top:10px;border:1px solid var(--ln);border-radius:14px;background:var(--card-sub);overflow:hidden}
-.pkm>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:12px 14px;font-size:14px}
-.pkm>summary::-webkit-details-marker{display:none}
-.pkm>summary::before{content:"\25B8";color:var(--mu);transition:transform .15s}
-.pkm[open]>summary::before{transform:rotate(90deg)}
-.pkm>summary em{font-style:normal;font-size:10.5px;font-weight:700;color:var(--ac);border:1px solid var(--ac);border-radius:99px;padding:1px 7px}
-.pkm>summary span{margin-left:auto;font-size:11.5px;color:var(--mu);white-space:nowrap}
-.pkm-s{padding:0 14px 12px}
-.pkm-sh{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:8px 0 6px;border-top:1px solid var(--ln)}
-.pkm-sh span{color:var(--mu);font-size:11.5px;white-space:nowrap}
-.pkm-n{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0}
-.pkm-n b{display:block;font-size:13px}
-.pkm-n small{display:block;font-size:11.5px;color:var(--mu);margin-top:1px}
+.pkcal-n{display:flex;align-items:center;justify-content:space-between;margin:12px 0 10px}
+.pkcal-n b{font-size:15px}
+.pkcal-n button{width:38px;height:38px;padding:0;border-radius:10px;border:1px solid var(--ln);background:var(--card-sub);color:var(--tx);cursor:pointer;font-size:20px;line-height:1}
+.pkcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.pkcal .dh{font-size:11px;color:var(--mu);text-align:center}
+.pkcal .d{height:46px;border-radius:4px;background:var(--card-sub);position:relative;overflow:hidden;padding:4px 0 0 6px;font-size:12px;font-weight:700;border:2px solid transparent;box-sizing:border-box;color:var(--tx)}
+.pkcal .d.sun{background:#5BB0F8;color:#042C53}
+.pkcal .d.out{background:rgba(120,144,170,.28);color:var(--mu)}
+.pkcal .d.ev{cursor:pointer}
+.pkcal .d.tod{box-shadow:inset 0 0 0 2px var(--ac)}
+.pkcal .d.sel{border-color:var(--tx)}
+.pkcal .bs,.pkcal .be{position:absolute;left:0;right:0;height:7px;display:block}
+.pkcal .bs{background:#E24B4A}
+.pkcal .be{background:#EF9F27}
+.pkcal-lg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;font-size:11.5px;color:var(--mu)}
+.pkcal-lg span{display:inline-flex;align-items:center;gap:6px}
+.pkcal-lg i{display:inline-block;width:14px;height:7px}
+.pkcal-lg u{display:inline-block;width:12px;height:10px;border:2px solid var(--ac);border-radius:2px;box-sizing:border-box}
+.pkcal-p{margin-top:12px;border-top:1px solid var(--ln);padding-top:12px}
+.pkcal-ph{font-size:14px;font-weight:700;margin-bottom:4px}
+.pkcal-ph a{font-size:12px;font-weight:400;margin-left:10px;color:var(--ac)}
+.pkcal-g{border-left:3px solid #7F77DD;padding-left:10px;margin-bottom:10px}
+.pkcal-sh{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;padding:2px 0 4px}
+.pkcal-sh span{font-weight:400;font-size:12px;color:var(--mu);white-space:nowrap}
+.pkcal-r{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--ln)}
+.pkcal-r b{display:block;font-size:13px}
+.pkcal-r small{display:block;font-size:11.5px;color:var(--mu);margin-top:1px}
 .pkm-c{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:99px;white-space:nowrap;border:1px solid transparent}
 .pkm-c.plan{background:rgba(245,158,11,.16);color:#d97706;border-color:rgba(245,158,11,.5)}
 .pkm-c.akan{background:rgba(59,130,246,.15);color:#3b82f6;border-color:rgba(59,130,246,.45)}
@@ -2734,44 +2748,67 @@ function pkBind(m){
   });
 }
 
-/* ---- Planning PKL per bulan: siapa saja dan dari sekolah mana ---- */
-var PK_BLN=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 function pkWa(n){var d=String(n||"").replace(/\D/g,"");if(!d)return"";if(d.charAt(0)==="0")d="62"+d.slice(1);else if(d.charAt(0)==="8")d="62"+d;return d}
 function pkSh(s){var p=s.split("-");return p[2]+"/"+p[1]+"/"+p[0].slice(2)}
-function pkInfo(L){
+/* ---- Kalender planning PKL: garis merah = mulai, kuning = selesai; ketuk tanggal untuk detail ---- */
+var PK_HR=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"],PK_KT={plan:["Menunggu ACC","plan"],akan:["ACC","akan"],jalan:["Berlangsung","jalan"]};
+var PK_SC=["#7F77DD","#D85A30","#D4537E","#1D9E75","#378ADD","#BA7517"];
+function pkIso(y,m,d){return y+"-"+("0"+(m+1)).slice(-2)+"-"+("0"+d).slice(-2)}
+function pkInfo(L){return '<div class="c accent" id="pkCal"></div>'}
+function pkCalRow(x,note){
+  var p=x.p,k=PK_KT[x.k];
+  return '<div class="pkcal-r"><div><b>'+esc(p.nama)+'</b><small>'+esc(p.bagian||"Bagian belum diisi")+(note?' \u00b7 '+esc(note):'')+'</small>'+(p.guru?'<small>Guru: '+esc(p.guru)+'</small>':'')+'</div><span class="pkm-c '+k[1]+'">'+k[0]+'</span></div>';
+}
+function pkCalDraw(L){
+  var box=$("pkCal");if(!box)return;
   var t=tYMD(new Date()),it=[];
   L.jalan.forEach(function(p){it.push({p:p,k:"jalan"})});
   L.akan.forEach(function(p){it.push({p:p,k:"akan"})});
   L.plan.forEach(function(p){it.push({p:p,k:"plan"})});
-  var h='<div class="c accent"><div class="section-title">'+ic("cal")+' Siswa PKL per Bulan</div>';
-  if(!it.length)return h+'<div class="sub" style="margin:0">Belum ada data. Daftar muncul setelah ada rencana PKL.</div></div>';
-  var KT={plan:"Menunggu ACC",akan:"ACC",jalan:"Berlangsung"};
-  /* bulan paling awal sampai paling akhir (maks 12 bulan) */
-  var mn="9999-99",mx="0000-00";
-  it.forEach(function(x){if(x.p.mulai.slice(0,7)<mn)mn=x.p.mulai.slice(0,7);if(x.p.selesai.slice(0,7)>mx)mx=x.p.selesai.slice(0,7)});
-  var months=[],y=+mn.slice(0,4),m=+mn.slice(5,7);
-  while((y+"-"+("0"+m).slice(-2))<=mx&&months.length<12){months.push(y+"-"+("0"+m).slice(-2));m++;if(m>12){m=1;y++}}
-  h+='<div class="sub" style="margin:4px 0 0">Ketuk bulan untuk melihat siswa dan asal sekolahnya.</div>';
-  var cur=t.slice(0,7);
-  months.forEach(function(ym){
-    var bs=ym+"-01",be=ym+"-31",ps=it.filter(function(x){return x.p.mulai<=be&&x.p.selesai>=bs});
-    if(!ps.length)return;
-    var g={},ks=[];
-    ps.forEach(function(x){var k=x.p.sekolah||"-";if(!g[k]){g[k]=[];ks.push(k)}g[k].push(x)});
-    ks.sort();
-    var open=(ym===cur||(!months.some(function(z){return z===cur})&&ym===months[0]))?' open':'';
-    h+='<details class="pkm"'+open+'><summary><b>'+esc(lpMonthName(ym))+'</b>'+(ym===cur?'<em>bulan ini</em>':'')+'<span>'+ps.length+' siswa \u00b7 '+ks.length+' sekolah</span></summary>';
-    ks.forEach(function(k){
-      h+='<div class="pkm-s"><div class="pkm-sh"><b>'+esc(k)+'</b><span>'+g[k].length+' siswa</span></div>';
-      g[k].sort(function(a,b){return a.p.nama<b.p.nama?-1:1}).forEach(function(x){
-        var p=x.p,note=(p.mulai.slice(0,7)===ym&&p.mulai>bs?'mulai '+pkSh(p.mulai):'')+(p.selesai.slice(0,7)===ym?(p.mulai.slice(0,7)===ym&&p.mulai>bs?', ':'')+'selesai '+pkSh(p.selesai):'');
-        h+='<div class="pkm-n"><div><b>'+esc(p.nama)+'</b><small>'+(p.bagian?esc(p.bagian):'Bagian belum ditentukan')+(note?' \u00b7 '+esc(note):'')+'</small></div><span class="pkm-c '+x.k+'">'+KT[x.k]+'</span></div>';
-      });
-      h+='</div>';
+  var h='<div class="section-title">'+ic("cal")+' Kalender Planning PKL</div>';
+  if(!it.length){box.innerHTML=h+'<div class="sub" style="margin:8px 0 0">Belum ada data. Kalender terisi setelah ada rencana PKL.</div>';return}
+  var cur=t.slice(0,7),lo=cur,hi=cur;
+  it.forEach(function(x){var a=x.p.mulai.slice(0,7),b=x.p.selesai.slice(0,7);if(a<lo)lo=a;if(b>hi)hi=b});
+  if(!pkS.cal||pkS.cal<lo||pkS.cal>hi){pkS.cal=cur;pkS.calSel=0}
+  var ym=pkS.cal,Y=+ym.slice(0,4),M=+ym.slice(5,7)-1,sel=pkS.calSel||0;
+  var first=new Date(Y,M,1).getDay(),dim=new Date(Y,M+1,0).getDate(),rows=Math.ceil((first+dim)/7),i;
+  h+='<div class="pkcal-n"><button type="button" class="pkcal-pv" aria-label="Bulan sebelumnya">\u2039</button><b>'+esc(lpMonthName(ym))+'</b><button type="button" class="pkcal-nx" aria-label="Bulan berikutnya">\u203a</button></div><div class="pkcal">';
+  ["Min","Sen","Sel","Rab","Kam","Jum","Sab"].forEach(function(n){h+='<div class="dh">'+n+'</div>'});
+  for(i=0;i<rows*7;i++){
+    var day=i-first+1,dt=new Date(Y,M,day),inm=day>=1&&day<=dim,cls="d",bars="";
+    if(i%7===0)cls+=" sun";else if(!inm)cls+=" out";
+    if(inm){
+      var key=pkIso(Y,M,day),st=it.some(function(x){return x.p.mulai===key}),en=it.some(function(x){return x.p.selesai===key});
+      if(st||en)cls+=" ev";
+      if(sel===day)cls+=" sel";
+      if(key===t)cls+=" tod";
+      if(st&&en)bars='<i class="bs" style="bottom:8px"></i><i class="be" style="bottom:0"></i>';
+      else if(st)bars='<i class="bs" style="bottom:0"></i>';
+      else if(en)bars='<i class="be" style="bottom:0"></i>';
+    }
+    h+='<div class="'+cls+'"'+(inm?' data-d="'+day+'"':'')+'>'+dt.getDate()+bars+'</div>';
+  }
+  h+='</div><div class="pkcal-lg"><span><i style="background:#5BB0F8"></i>Minggu</span><span><i style="background:#E24B4A"></i>Mulai PKL</span><span><i style="background:#EF9F27"></i>Selesai PKL</span><span><u></u>Hari ini</span></div>';
+  var bs=pkIso(Y,M,1),be=pkIso(Y,M,dim),o="";
+  if(sel){
+    var k=pkIso(Y,M,sel),ms=it.filter(function(x){return x.p.mulai===k}),es=it.filter(function(x){return x.p.selesai===k}),ak=it.filter(function(x){return x.p.mulai<=k&&x.p.selesai>=k}).length;
+    o='<div class="pkcal-ph">'+PK_HR[new Date(Y,M,sel).getDay()]+', '+sel+' '+esc(lpMonthName(ym))+'<a href="#" class="pkcal-rs">Lihat satu bulan</a></div><div class="sub" style="margin:0 0 8px">'+ak+' siswa sedang PKL di tanggal ini</div>';
+    if(ms.length)o+='<div class="pkcal-g" style="border-color:#E24B4A"><div class="pkcal-sh">Mulai PKL<span>'+ms.length+' siswa</span></div>'+ms.map(function(x){return pkCalRow(x,x.p.sekolah)}).join("")+'</div>';
+    if(es.length)o+='<div class="pkcal-g" style="border-color:#EF9F27"><div class="pkcal-sh">Selesai PKL<span>'+es.length+' siswa</span></div>'+es.map(function(x){return pkCalRow(x,x.p.sekolah)}).join("")+'</div>';
+  }else{
+    var ps=it.filter(function(x){return x.p.mulai<=be&&x.p.selesai>=bs}),g={},ks=[];
+    ps.forEach(function(x){var s=x.p.sekolah||"-";if(!g[s]){g[s]=[];ks.push(s)}g[s].push(x)});ks.sort();
+    o='<div class="pkcal-ph">Siswa PKL bulan ini</div><div class="sub" style="margin:0 0 8px">'+(ps.length?ps.length+' siswa dari '+ks.length+' sekolah. Ketuk tanggal bertanda untuk detail.':'Tidak ada siswa PKL di bulan ini.')+'</div>';
+    ks.forEach(function(s,si){
+      o+='<div class="pkcal-g" style="border-color:'+PK_SC[si%PK_SC.length]+'"><div class="pkcal-sh">'+esc(s)+'<span>'+g[s].length+' siswa</span></div>'+g[s].sort(function(a,b){return a.p.nama<b.p.nama?-1:1}).map(function(x){return pkCalRow(x,pkSh(x.p.mulai)+' - '+pkSh(x.p.selesai))}).join("")+'</div>';
     });
-    h+='</details>';
-  });
-  return h+'</div>';
+  }
+  box.innerHTML=h+'<div class="pkcal-p">'+o+'</div>';
+  function mv(d){var n=Y*12+M+d,y2=Math.floor(n/12),m2=n%12,v=pkIso(y2,m2,1).slice(0,7);if(v<lo||v>hi)return;pkS.cal=v;pkS.calSel=0;pkCalDraw(L)}
+  box.querySelector(".pkcal-pv").onclick=function(){mv(-1)};
+  box.querySelector(".pkcal-nx").onclick=function(){mv(1)};
+  Array.prototype.forEach.call(box.querySelectorAll(".d.ev"),function(c){c.onclick=function(){pkS.calSel=+c.getAttribute("data-d");pkCalDraw(L)}});
+  var rs=box.querySelector(".pkcal-rs");if(rs)rs.onclick=function(e){e.preventDefault();pkS.calSel=0;pkCalDraw(L)};
 }
 
 /* ---- Tab: Planning ---- */
@@ -2810,6 +2847,7 @@ function pkTabPlan(m,L){
     h+='</div>';
   }
   m.innerHTML=h;
+  pkCalDraw(L);
   ["pkNama","pkSek","pkJur","pkBag","pkGuru"].forEach(function(id){capsInput($(id))});
   $("pkSave").onclick=function(){
     var nama=$("pkNama").value.trim().toUpperCase(),sek=$("pkSek").value.trim().toUpperCase(),mul=$("pkMul").value,sel=$("pkSel").value;
