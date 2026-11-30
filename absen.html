@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Absen PKL</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#14171a;--mu:#667;--ln:#dde1e6;--ac:#d5242b;--ok:#1a8a4a}
+@media(prefers-color-scheme:dark){:root{--bg:#111316;--card:#1b1e22;--tx:#eceff2;--mu:#9aa3ab;--ln:#2d3238}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif;padding:16px;padding-top:max(16px,env(safe-area-inset-top))}
+.w{max-width:420px;margin:0 auto}
+.c{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:16px;margin-bottom:12px}
+h1{font-size:20px;margin:0 0 4px}
+.s{color:var(--mu);font-size:14px;margin-top:8px}
+select,button{width:100%;font:inherit;padding:13px;border-radius:12px;border:1px solid var(--ln);background:var(--card);color:var(--tx);margin-top:10px}
+button.p{background:var(--ac);color:#fff;border:0;font-weight:700}
+button:disabled{opacity:.5}
+video,img.pv{display:block;width:100%;border-radius:12px;background:#000;margin-top:10px;max-height:55vh}
+video{transform:scaleX(-1)}
+.ok{color:var(--ok);font-weight:700;font-size:18px}
+.er{color:var(--ac);font-size:14px;margin-top:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="w">
+
+<div class="c" id="s1">
+  <h1>Absen Masuk PKL</h1>
+  <div class="s" id="tgl">Memuat daftar peserta…</div>
+  <select id="nm" disabled><option>Memuat…</option></select>
+  <button class="p" id="go" disabled>Lanjut ambil selfie</button>
+  <div class="er" id="e1"></div>
+</div>
+
+<div class="c" id="s2" hidden>
+  <b id="who"></b>
+  <video id="vid" playsinline muted autoplay></video>
+  <img class="pv" id="pv" alt="" hidden>
+  <div class="s" id="gps">Mengambil lokasi…</div>
+  <button class="p" id="snap" disabled>Ambil foto</button>
+  <button class="p" id="send" hidden>Kirim absen</button>
+  <button id="again" hidden>Ulangi foto</button>
+  <button id="back">Kembali</button>
+  <input type="file" id="fi" accept="image/*" capture="user" hidden>
+  <div class="er" id="e2"></div>
+</div>
+
+<div class="c" id="s3" hidden>
+  <div class="ok" id="okt"></div>
+  <div class="s">Foto dan lokasi sudah tercatat. Kamu boleh menutup halaman ini.</div>
+</div>
+
+</div>
+<script>
+/* Samakan dengan Code.gs: URL web app dan ABSEN_KODE */
+var URL_GS="https://script.google.com/macros/s/AKfycbyK_UAfxtYtMhtSDgnG0-2qrsjOcrQZ0emfLaQEkA4_PgrXrnbfSCeX0tIbFmF0w3bFdw/exec";
+var KODE="absenpkl2026";
+
+var $=function(i){return document.getElementById(i)};
+var P=[],cur=null,loc=null,locErr=false,stream=null,img="",tglSrv="";
+
+function show(id){["s1","s2","s3"].forEach(function(x){$(x).hidden=x!==id})}
+function pad(n){return("0"+n).slice(-2)}
+
+function load(){
+  $("e1").textContent="";
+  fetch(URL_GS+"?absen=1&kode="+encodeURIComponent(KODE)).then(function(r){return r.json()}).then(function(d){
+    if(!d.ok)throw new Error(d.error);
+    P=d.rows;tglSrv=d.tgl;
+    var t=d.tgl.split("-");$("tgl").textContent="Tanggal "+t[2]+"/"+t[1]+"/"+t[0]+" · pilih namamu";
+    var h='<option value="">— Pilih nama —</option>';
+    P.forEach(function(p){
+      h+='<option value="'+p.id+'"'+(p.done?' disabled':'')+'>'+p.nama.replace(/</g,"&lt;")+(p.sekolah?' · '+p.sekolah.replace(/</g,"&lt;"):'')+(p.done?' ✓ sudah absen '+p.done:'')+'</option>';
+    });
+    $("nm").innerHTML=h;$("nm").disabled=false;
+    if(!P.length)$("tgl").textContent="Tidak ada peserta PKL aktif hari ini.";
+  }).catch(function(e){
+    $("tgl").textContent="";
+    $("e1").textContent=e.message==="kode"?"Kode absen salah. Hubungi admin.":"Gagal memuat daftar. Periksa koneksi lalu muat ulang halaman.";
+  });
+}
+$("nm").onchange=function(){$("go").disabled=!this.value};
+
+function stopCam(){if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}}
+function upd(){
+  var b=$("snap");
+  b.disabled=!loc&&!locErr;
+  b.textContent=loc?"Ambil foto":locErr?"Coba lagi lokasi":"Mengambil lokasi…";
+}
+function gps(){
+  loc=null;locErr=false;$("gps").textContent="Mengambil lokasi…";upd();
+  if(!navigator.geolocation){locErr=true;$("gps").textContent="Perangkat tidak mendukung lokasi.";upd();return}
+  navigator.geolocation.getCurrentPosition(function(g){
+    loc=g.coords;$("gps").textContent="Lokasi didapat · akurasi ±"+Math.round(g.coords.accuracy)+" m";upd();
+  },function(e){
+    locErr=true;$("gps").textContent=e.code===1?"Izin lokasi ditolak. Aktifkan izin lokasi di pengaturan browser, lalu coba lagi.":"Lokasi belum didapat. Pastikan GPS aktif, lalu coba lagi.";upd();
+  },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+}
+function startCam(){
+  $("vid").hidden=false;$("pv").hidden=true;
+  $("snap").hidden=false;$("send").hidden=true;$("again").hidden=true;$("e2").textContent="";
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+    navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false}).then(function(s){stream=s;$("vid").srcObject=s}).catch(function(){$("vid").hidden=true});
+  }else $("vid").hidden=true;
+}
+
+$("go").onclick=function(){
+  cur=null;P.forEach(function(p){if(p.id===$("nm").value)cur=p});
+  if(!cur)return;
+  $("who").textContent=cur.nama;show("s2");startCam();gps();
+};
+$("back").onclick=function(){stopCam();show("s1");load()};
+
+function done(el,w,h){
+  var c=document.createElement("canvas"),W=480,H=Math.round(W*h/w),x,d=new Date();
+  c.width=W;c.height=H;x=c.getContext("2d");x.drawImage(el,0,0,W,H);
+  var ll=loc.latitude.toFixed(6)+", "+loc.longitude.toFixed(6);
+  x.fillStyle="rgba(0,0,0,.55)";x.fillRect(0,H-44,W,44);x.fillStyle="#fff";
+  x.font="bold 14px sans-serif";x.fillText(cur.nama+" · "+pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear()+" "+pad(d.getHours())+":"+pad(d.getMinutes()),10,H-26);
+  x.font="13px sans-serif";x.fillText(ll+" (±"+Math.round(loc.accuracy)+" m)",10,H-9);
+  img=c.toDataURL("image/jpeg",.7);
+  stopCam();$("vid").hidden=true;$("pv").src=img;$("pv").hidden=false;
+  $("snap").hidden=true;$("send").hidden=false;$("again").hidden=false;
+}
+$("snap").onclick=function(){
+  if(!loc){gps();return}
+  var v=$("vid");
+  if(stream&&v.videoWidth)done(v,v.videoWidth,v.videoHeight);else $("fi").click();
+};
+$("fi").onchange=function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  var im=new Image();im.onload=function(){done(im,im.naturalWidth,im.naturalHeight)};im.src=URL.createObjectURL(f);
+};
+$("again").onclick=startCam;
+
+$("send").onclick=function(){
+  var b=$("send");b.disabled=true;b.textContent="Mengirim…";$("e2").textContent="";
+  var ll=loc.latitude.toFixed(6)+","+loc.longitude.toFixed(6)+","+Math.round(loc.accuracy);
+  fetch(URL_GS,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({absen:1,kode:KODE,pid:cur.id,img:img,loc:ll})})
+  .then(function(r){return r.json()}).then(function(d){
+    if(d.ok){$("okt").textContent="✓ Absen masuk tercatat pukul "+d.jam;show("s3");return}
+    $("e2").textContent=d.error==="sudah"?"Kamu sudah absen hari ini pukul "+d.jam+".":d.error==="peserta"?"Kamu tidak terdaftar aktif hari ini. Hubungi admin.":d.error==="kode"?"Kode absen salah. Hubungi admin.":"Gagal menyimpan: "+d.error;
+  }).catch(function(){$("e2").textContent="Gagal mengirim. Periksa koneksi lalu coba lagi."})
+  .then(function(){b.disabled=false;b.textContent="Kirim absen"});
+};
+
+load();
+</script>
+</body>
+</html>
