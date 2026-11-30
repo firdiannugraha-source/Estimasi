@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1a2b4e">
+<meta name="color-scheme" content="light dark">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Absen PKL · Astrido Rejeki Daihatsu</title>
 <style>
@@ -120,6 +121,15 @@ h1{text-align:center;text-transform:uppercase;letter-spacing:.5px;font-weight:70
 #gps{border:0;justify-content:center;text-align:center;width:100%;font-size:14px;color:var(--tx);margin-top:10px}
 #snap,#send{background:#00e5b0;color:#06281f;font-weight:700;letter-spacing:.3px;text-transform:uppercase}
 #snap:disabled,#send:disabled{background:rgba(128,128,128,.18);color:var(--mu)}
+/* ---- mode gelap ---- */
+:root{color-scheme:light dark}
+select option{background:var(--sf);color:var(--tx)}
+select option:disabled{color:var(--mu)}
+@media(prefers-color-scheme:dark){
+:root{--ol:#7d6c6c}
+.card{box-shadow:none;border:1px solid rgba(255,255,255,.12)}
+.btn:disabled,#snap:disabled,#send:disabled{background:rgba(255,255,255,.12);color:#c9bcbb}
+}
 [hidden]{display:none!important}
 </style>
 </head>
