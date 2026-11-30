@@ -706,39 +706,23 @@ html,body{max-width:100%;overflow-x:hidden}
 .pkt .db-t{width:100%}
 .pkt .db-t th,.pkt .db-t td{padding:8px 6px;font-size:12.5px;min-width:0}
 .pkt .db-t td+td,.pkt .db-t th+th{text-align:center}
-.pkg-tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
-.pkg-t{background:var(--card-sub);border:1px solid var(--ln);border-radius:12px;padding:10px 12px}
-.pkg-t b{display:block;font-size:24px;line-height:1.1}
-.pkg-t span{font-size:11.5px;color:var(--mu)}
-.pkg-h{font-size:12.5px;font-weight:700;margin:18px 0 8px}
-.pkg i.plan,.pkg-lg i.plan,.pkg-st i.plan,.pkg-tk i.plan{background:rgba(245,158,11,.28);border:1.5px dashed #f59e0b}
-.pkg-st i.akan,.pkg-lg i.akan,.pkg-tk i.akan{background:#3b82f6}
-.pkg-st i.jalan,.pkg-lg i.jalan,.pkg-tk i.jalan{background:var(--ok)}
-.pkg-cols{display:flex;gap:6px;align-items:flex-end;overflow-x:auto;padding-bottom:2px}
-.pkg-col{flex:1 0 30px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}
-.pkg-col b{font-size:11.5px;min-height:14px}
-.pkg-col span{font-size:10.5px;color:var(--mu);white-space:nowrap}
-.pkg-st{width:100%;max-width:34px;display:flex;flex-direction:column;border-radius:6px;overflow:hidden;min-height:0}
-.pkg-st i{display:block;min-height:3px;box-sizing:border-box}
-.pkg-tl{overflow:hidden}
-.pkg-mo{display:flex;margin-left:0}
-.pkg-mo span{flex:1;font-size:10.5px;color:var(--mu);border-left:1px solid var(--ln);padding-left:3px;white-space:nowrap;overflow:hidden}
-.pkg-rw{margin-top:7px}
-.pkg-nm{display:flex;justify-content:space-between;gap:8px;font-size:11.5px}
-.pkg-nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.pkg-nm small{color:var(--mu);font-size:10.5px;white-space:nowrap}
-.pkg-tk{position:relative;height:14px;margin-top:3px;background:var(--card-sub);border-radius:7px;overflow:hidden}
-.pkg-tk i{position:absolute;top:2px;bottom:2px;border-radius:5px;box-sizing:border-box}
-.pkg-tk u,.pkg-lg u{position:absolute;top:0;bottom:0;width:2px;background:var(--ac);text-decoration:none}
-.pkg-lg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:11px;color:var(--mu)}
-.pkg-lg span{display:inline-flex;align-items:center;gap:5px}
-.pkg-lg i{display:inline-block;width:14px;height:9px;border-radius:3px;box-sizing:border-box}
-.pkg-lg u{position:static;display:inline-block;height:11px}
-.pkg-r{margin-top:7px}
-.pkg-rl{display:flex;justify-content:space-between;gap:8px;font-size:11.5px}
-.pkg-rl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pkg-rt{height:8px;border-radius:4px;background:var(--card-sub);margin-top:3px;overflow:hidden}
-.pkg-rt i{display:block;height:100%;background:var(--ac);border-radius:4px}
+.pkm{margin-top:10px;border:1px solid var(--ln);border-radius:14px;background:var(--card-sub);overflow:hidden}
+.pkm>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:12px 14px;font-size:14px}
+.pkm>summary::-webkit-details-marker{display:none}
+.pkm>summary::before{content:"\25B8";color:var(--mu);transition:transform .15s}
+.pkm[open]>summary::before{transform:rotate(90deg)}
+.pkm>summary em{font-style:normal;font-size:10.5px;font-weight:700;color:var(--ac);border:1px solid var(--ac);border-radius:99px;padding:1px 7px}
+.pkm>summary span{margin-left:auto;font-size:11.5px;color:var(--mu);white-space:nowrap}
+.pkm-s{padding:0 14px 12px}
+.pkm-sh{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:8px 0 6px;border-top:1px solid var(--ln)}
+.pkm-sh span{color:var(--mu);font-size:11.5px;white-space:nowrap}
+.pkm-n{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0}
+.pkm-n b{display:block;font-size:13px}
+.pkm-n small{display:block;font-size:11.5px;color:var(--mu);margin-top:1px}
+.pkm-c{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:99px;white-space:nowrap;border:1px solid transparent}
+.pkm-c.plan{background:rgba(245,158,11,.16);color:#d97706;border-color:rgba(245,158,11,.5)}
+.pkm-c.akan{background:rgba(59,130,246,.15);color:#3b82f6;border-color:rgba(59,130,246,.45)}
+.pkm-c.jalan{background:rgba(34,197,94,.15);color:var(--ok);border-color:rgba(34,197,94,.45)}
 .pkc{background:var(--card-sub);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;margin-top:10px}
 .pkh{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .pkb{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--card);border:1px solid var(--ln);color:var(--mu);white-space:nowrap}
@@ -2749,77 +2733,42 @@ function pkBind(m){
   });
 }
 
-/* ---- Infografis planning PKL ---- */
+/* ---- Planning PKL per bulan: siapa saja dan dari sekolah mana ---- */
 var PK_BLN=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 function pkSh(s){var p=s.split("-");return p[2]+"/"+p[1]+"/"+p[0].slice(2)}
-function pkBarList(map,max){
-  var ks=Object.keys(map).sort(function(a,b){return map[b]-map[a]||(a<b?-1:1)}),top=map[ks[0]]||1,h="";
-  ks.slice(0,max||6).forEach(function(k){
-    h+='<div class="pkg-r"><div class="pkg-rl"><span>'+esc(k)+'</span><b>'+map[k]+'</b></div><div class="pkg-rt"><i style="width:'+Math.max(6,Math.round(map[k]/top*100))+'%"></i></div></div>';
-  });
-  if(ks.length>(max||6))h+='<div class="sub" style="margin:4px 0 0">+'+(ks.length-(max||6))+' lainnya</div>';
-  return h;
-}
 function pkInfo(L){
   var t=tYMD(new Date()),it=[];
   L.jalan.forEach(function(p){it.push({p:p,k:"jalan"})});
   L.akan.forEach(function(p){it.push({p:p,k:"akan"})});
   L.plan.forEach(function(p){it.push({p:p,k:"plan"})});
-  var h='<div class="c accent"><div class="section-title">'+ic("cal")+' Infografis Planning PKL</div>';
-  if(!it.length)return h+'<div class="sub" style="margin:0">Belum ada data. Grafik muncul setelah ada rencana PKL.</div></div>';
-  it.sort(function(a,b){return pkSort(a.p,b.p)});
-  /* ringkasan */
-  h+='<div class="pkg-tiles">'
-   +'<div class="pkg-t"><b>'+(L.plan.length+L.akan.length)+'</b><span>Total planning</span></div>'
-   +'<div class="pkg-t"><b style="color:#f59e0b">'+L.plan.length+'</b><span>Menunggu ACC</span></div>'
-   +'<div class="pkg-t"><b style="color:#3b82f6">'+L.akan.length+'</b><span>ACC, belum mulai</span></div>'
-   +'<div class="pkg-t"><b style="color:var(--ok)">'+L.jalan.length+'</b><span>Sedang berlangsung</span></div></div>';
-  /* rentang bulan (maks 12 bulan dari bulan paling awal) */
+  var h='<div class="c accent"><div class="section-title">'+ic("cal")+' Siswa PKL per Bulan</div>';
+  if(!it.length)return h+'<div class="sub" style="margin:0">Belum ada data. Daftar muncul setelah ada rencana PKL.</div></div>';
+  var KT={plan:"Menunggu ACC",akan:"ACC",jalan:"Berlangsung"};
+  /* bulan paling awal sampai paling akhir (maks 12 bulan) */
   var mn="9999-99",mx="0000-00";
   it.forEach(function(x){if(x.p.mulai.slice(0,7)<mn)mn=x.p.mulai.slice(0,7);if(x.p.selesai.slice(0,7)>mx)mx=x.p.selesai.slice(0,7)});
   var months=[],y=+mn.slice(0,4),m=+mn.slice(5,7);
   while((y+"-"+("0"+m).slice(-2))<=mx&&months.length<12){months.push(y+"-"+("0"+m).slice(-2));m++;if(m>12){m=1;y++}}
-  var n=months.length;
-  function lbl(ym){return PK_BLN[+ym.slice(5,7)-1]+(ym.slice(2,4)!==t.slice(2,4)?" "+ym.slice(2,4):"")}
-  function frac(s,end){
-    var ym=s.slice(0,7),i=months.indexOf(ym);
-    if(i<0)return ym<months[0]?0:1;
-    var dim=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate(),d=+s.slice(8,10);
-    return (i+(end?d:d-1)/dim)/n;
-  }
-  /* grafik 1: jumlah siswa per bulan */
-  var cnt=months.map(function(ym){
-    var c={jalan:0,akan:0,plan:0},bs=ym+"-01",be=ym+"-31";
-    it.forEach(function(x){if(x.p.mulai<=be&&x.p.selesai>=bs)c[x.k]++});
-    return c;
-  }),top=1;
-  cnt.forEach(function(c){var s=c.jalan+c.akan+c.plan;if(s>top)top=s});
-  h+='<div class="pkg-h">Jumlah siswa PKL per bulan</div><div class="pkg-cols">';
-  cnt.forEach(function(c,i){
-    var s=c.jalan+c.akan+c.plan;
-    h+='<div class="pkg-col"><b>'+(s||"")+'</b><div class="pkg-st" style="height:'+Math.round(s/top*84)+'px">'
-     +(c.plan?'<i class="plan" style="flex:'+c.plan+'"></i>':'')+(c.akan?'<i class="akan" style="flex:'+c.akan+'"></i>':'')+(c.jalan?'<i class="jalan" style="flex:'+c.jalan+'"></i>':'')
-     +'</div><span>'+esc(lbl(months[i]))+'</span></div>';
+  h+='<div class="sub" style="margin:4px 0 0">Ketuk bulan untuk melihat siswa dan asal sekolahnya.</div>';
+  var cur=t.slice(0,7);
+  months.forEach(function(ym){
+    var bs=ym+"-01",be=ym+"-31",ps=it.filter(function(x){return x.p.mulai<=be&&x.p.selesai>=bs});
+    if(!ps.length)return;
+    var g={},ks=[];
+    ps.forEach(function(x){var k=x.p.sekolah||"-";if(!g[k]){g[k]=[];ks.push(k)}g[k].push(x)});
+    ks.sort();
+    var open=(ym===cur||(!months.some(function(z){return z===cur})&&ym===months[0]))?' open':'';
+    h+='<details class="pkm"'+open+'><summary><b>'+esc(lpMonthName(ym))+'</b>'+(ym===cur?'<em>bulan ini</em>':'')+'<span>'+ps.length+' siswa \u00b7 '+ks.length+' sekolah</span></summary>';
+    ks.forEach(function(k){
+      h+='<div class="pkm-s"><div class="pkm-sh"><b>'+esc(k)+'</b><span>'+g[k].length+' siswa</span></div>';
+      g[k].sort(function(a,b){return a.p.nama<b.p.nama?-1:1}).forEach(function(x){
+        var p=x.p,note=(p.mulai.slice(0,7)===ym&&p.mulai>bs?'mulai '+pkSh(p.mulai):'')+(p.selesai.slice(0,7)===ym?(p.mulai.slice(0,7)===ym&&p.mulai>bs?', ':'')+'selesai '+pkSh(p.selesai):'');
+        h+='<div class="pkm-n"><div><b>'+esc(p.nama)+'</b><small>'+(p.bagian?esc(p.bagian):'Bagian belum ditentukan')+(note?' \u00b7 '+esc(note):'')+'</small></div><span class="pkm-c '+x.k+'">'+KT[x.k]+'</span></div>';
+      });
+      h+='</div>';
+    });
+    h+='</details>';
   });
-  h+='</div>';
-  /* grafik 2: timeline per siswa */
-  var tl=Math.min(it.length,30);
-  h+='<div class="pkg-h">Jadwal PKL per siswa</div><div class="pkg-tl"><div class="pkg-mo">';
-  months.forEach(function(ym){h+='<span>'+esc(lbl(ym))+'</span>'});
-  h+='</div>';
-  var tp=(t>=months[0]+"-01"&&t<=months[n-1]+"-31")?frac(t)*100:-1;
-  it.slice(0,tl).forEach(function(x){
-    var a=frac(x.p.mulai)*100,b=frac(x.p.selesai,true)*100;
-    h+='<div class="pkg-rw"><div class="pkg-nm"><span>'+esc(x.p.nama)+'</span><small>'+esc(pkSh(x.p.mulai))+' - '+esc(pkSh(x.p.selesai))+'</small></div>'
-     +'<div class="pkg-tk">'+(tp>=0?'<u style="left:'+tp.toFixed(2)+'%"></u>':'')
-     +'<i class="'+x.k+'" style="left:'+a.toFixed(2)+'%;width:'+Math.max(1.5,b-a).toFixed(2)+'%"></i></div></div>';
-  });
-  if(it.length>tl)h+='<div class="sub" style="margin:6px 0 0">+'+(it.length-tl)+' siswa lainnya</div>';
-  h+='</div><div class="pkg-lg"><span><i class="plan"></i>Menunggu ACC</span><span><i class="akan"></i>ACC, belum mulai</span><span><i class="jalan"></i>Berlangsung</span>'+(tp>=0?'<span><u></u>Hari ini</span>':'')+'</div>';
-  /* grafik 3: per sekolah dan per bagian (hanya planning) */
-  var ps=L.plan.concat(L.akan),sk={},bg={};
-  ps.forEach(function(p){var a=p.sekolah||"-",b=p.bagian||"Belum ditentukan";sk[a]=(sk[a]||0)+1;bg[b]=(bg[b]||0)+1});
-  if(ps.length)h+='<div class="pkg-h">Planning per sekolah</div>'+pkBarList(sk,6)+'<div class="pkg-h">Planning per bagian</div>'+pkBarList(bg,6);
   return h+'</div>';
 }
 
