@@ -2883,6 +2883,32 @@ function pkCalDraw(L){
 }
 
 /* daftar sekolah yang pernah diinput, untuk saran autofill */
+/* saran guru berdasarkan sekolah yang diketik; nomor WA terisi otomatis bila guru sudah pernah ada datanya */
+function pkGuruData(sek,guru){
+  sek=String(sek||"").trim().toUpperCase();guru=String(guru||"").trim().toUpperCase();
+  var rs=PKL.list.filter(function(p){return p.guru&&(!sek||String(p.sekolah||"").trim().toUpperCase()===sek)&&(!guru||String(p.guru).trim().toUpperCase()===guru)});
+  rs.sort(function(x,y){return String(y.dibuat||"")<String(x.dibuat||"")?-1:1});
+  return rs;
+}
+function pkGuruBind(){
+  var se=$("pkSek"),gu=$("pkGuru"),hp=$("pkGuruHp"),dl=$("pkGuruList"),auto="";
+  if(!se||!gu||!hp||!dl)return;
+  function opts(){
+    var seen={},o="";
+    if(!se.value.trim()){dl.innerHTML="";return}
+    pkGuruData(se.value,"").forEach(function(p){var k=String(p.guru).trim().toUpperCase();if(k&&!seen[k]){seen[k]=1;o+='<option value="'+esc(k)+'">'}});
+    dl.innerHTML=o;
+  }
+  function fill(){
+    var v=gu.value.trim().toUpperCase();if(!v||!se.value.trim())return;
+    var rs=pkGuruData(se.value,v);
+    var no="";for(var i=0;i<rs.length;i++)if(rs[i].guruHp){no=rs[i].guruHp;break}
+    if(no&&(!hp.value.trim()||hp.value===auto)){hp.value=no;auto=no}
+  }
+  se.addEventListener("input",opts);se.addEventListener("change",opts);
+  gu.addEventListener("focus",opts);gu.addEventListener("input",fill);gu.addEventListener("change",fill);
+  opts();
+}
 function pkSekOpts(){var seen={},o="";PKL.list.forEach(function(p){var k=String(p.sekolah||"").trim().toUpperCase();if(k&&!seen[k]){seen[k]=1;o+='<option value="'+esc(k)+'">'}});return o}
 /* ---- Tab: Planning ---- */
 function pkTabPlan(m,L){
@@ -2892,7 +2918,7 @@ function pkTabPlan(m,L){
    +'<div class="g"><div><label>Sekolah / Kampus *</label><input id="pkSek" class="caps" list="pkSekList" autocomplete="off" placeholder="Asal sekolah" value="'+esc(ed?ed.sekolah:"")+'"><datalist id="pkSekList">'+pkSekOpts()+'</datalist></div>'
    +'<div><label>Jurusan</label><input id="pkJur" class="caps" autocomplete="off" placeholder="Jurusan" value="'+esc(ed?ed.jurusan||"":"")+'"></div></div>'
    +'<label>Ditempatkan di bagian</label><input id="pkBag" class="caps" autocomplete="off" placeholder="Service / Sparepart / Admin" value="'+esc(ed?ed.bagian||"":"")+'">'
-   +'<div class="g"><div><label>Guru pembimbing (opsional)</label><input id="pkGuru" class="caps" autocomplete="off" placeholder="Nama guru" value="'+esc(ed?ed.guru||"":"")+'"></div>'
+   +'<div class="g"><div><label>Guru pembimbing (opsional)</label><input id="pkGuru" class="caps" list="pkGuruList" autocomplete="off" placeholder="Nama guru" value="'+esc(ed?ed.guru||"":"")+'"><datalist id="pkGuruList"></datalist></div>'
    +'<div><label>No. WA guru (opsional)</label><input id="pkGuruHp" inputmode="tel" autocomplete="off" placeholder="08xxxxxxxxxx" value="'+esc(ed?ed.guruHp||"":"")+'"></div></div>'
    +'<div class="g"><div><label>Mulai *</label><input id="pkMul" type="date" value="'+esc(ed?ed.mulai:"")+'"></div>'
    +'<div><label>Selesai *</label><input id="pkSel" type="date" value="'+esc(ed?ed.selesai:"")+'"></div></div>'
@@ -2922,6 +2948,7 @@ function pkTabPlan(m,L){
   m.innerHTML=h;
   pkCalDraw(L);
   ["pkNama","pkSek","pkJur","pkBag","pkGuru"].forEach(function(id){capsInput($(id))});
+  pkGuruBind();
   $("pkSave").onclick=function(){
     var nama=$("pkNama").value.trim().toUpperCase(),sek=$("pkSek").value.trim().toUpperCase(),mul=$("pkMul").value,sel=$("pkSel").value;
     if(!nama){toast("Isi nama");return}
