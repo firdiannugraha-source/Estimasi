@@ -2804,7 +2804,10 @@ function pkBind(m){
         pkS.tab="abs";pkS.tglA=tYMD(new Date());pkRender();window.scrollTo(0,0);return;
       }else if(a==="hapus"){
         if(!canDel()&&p.status==="acc"){toast("Login dulu untuk menghapus PKL yang sudah di-ACC");return}
-        if(!confirm("Hapus "+p.nama+" beserta absensinya?"))return;
+        var nAbs=PKL.abs.filter(function(x){return x.pkl===id}).length;
+        var kt=prompt("PERINGATAN: data PKL "+p.nama+" beserta "+nAbs+" data absensinya akan dihapus PERMANEN dan tidak bisa dikembalikan.\n\nKetik HAPUS (huruf besar) untuk melanjutkan:");
+        if(kt===null)return;
+        if(kt.trim().toUpperCase()!=="HAPUS"||kt.trim()!=="HAPUS"){toast("Dibatalkan, kata konfirmasi tidak sesuai");return}
         pkTomb("pkl:"+id);
         PKL.abs.forEach(function(x){if(x.pkl===id)pkTomb("abs:"+x.id)});
         PKL.list=PKL.list.filter(function(x){return x.id!==id});
@@ -2879,16 +2882,18 @@ function pkCalDraw(L){
   }
 }
 
+/* daftar sekolah yang pernah diinput, untuk saran autofill */
+function pkSekOpts(){var seen={},o="";PKL.list.forEach(function(p){var k=String(p.sekolah||"").trim().toUpperCase();if(k&&!seen[k]){seen[k]=1;o+='<option value="'+esc(k)+'">'}});return o}
 /* ---- Tab: Planning ---- */
 function pkTabPlan(m,L){
   var ed=pkItem(pkS.edit);
   var h='<div class="c accent"><div class="section-title">'+ic("edit")+' '+(ed?'Ubah Rencana PKL':'Rencana PKL Baru')+'</div>'
    +'<label>Nama siswa / mahasiswa *</label><input id="pkNama" class="caps" autocomplete="off" placeholder="Nama lengkap" value="'+esc(ed?ed.nama:"")+'">'
-   +'<div class="g"><div><label>Sekolah / Kampus *</label><input id="pkSek" class="caps" autocomplete="off" placeholder="Asal sekolah" value="'+esc(ed?ed.sekolah:"")+'"></div>'
+   +'<div class="g"><div><label>Sekolah / Kampus *</label><input id="pkSek" class="caps" list="pkSekList" autocomplete="off" placeholder="Asal sekolah" value="'+esc(ed?ed.sekolah:"")+'"><datalist id="pkSekList">'+pkSekOpts()+'</datalist></div>'
    +'<div><label>Jurusan</label><input id="pkJur" class="caps" autocomplete="off" placeholder="Jurusan" value="'+esc(ed?ed.jurusan||"":"")+'"></div></div>'
    +'<label>Ditempatkan di bagian</label><input id="pkBag" class="caps" autocomplete="off" placeholder="Service / Sparepart / Admin" value="'+esc(ed?ed.bagian||"":"")+'">'
-   +'<div class="g"><div><label>Guru pembimbing'+(ed?'':' *')+'</label><input id="pkGuru" class="caps" autocomplete="off" placeholder="Nama guru" value="'+esc(ed?ed.guru||"":"")+'"></div>'
-   +'<div><label>No. WA guru'+(ed?'':' *')+'</label><input id="pkGuruHp" inputmode="tel" autocomplete="off" placeholder="08xxxxxxxxxx" value="'+esc(ed?ed.guruHp||"":"")+'"></div></div>'
+   +'<div class="g"><div><label>Guru pembimbing (opsional)</label><input id="pkGuru" class="caps" autocomplete="off" placeholder="Nama guru" value="'+esc(ed?ed.guru||"":"")+'"></div>'
+   +'<div><label>No. WA guru (opsional)</label><input id="pkGuruHp" inputmode="tel" autocomplete="off" placeholder="08xxxxxxxxxx" value="'+esc(ed?ed.guruHp||"":"")+'"></div></div>'
    +'<div class="g"><div><label>Mulai *</label><input id="pkMul" type="date" value="'+esc(ed?ed.mulai:"")+'"></div>'
    +'<div><label>Selesai *</label><input id="pkSel" type="date" value="'+esc(ed?ed.selesai:"")+'"></div></div>'
    +'<label>No. HP (opsional)</label><input id="pkHp" inputmode="tel" autocomplete="off" placeholder="08xxxxxxxxxx" value="'+esc(ed?ed.hp||"":"")+'">'
@@ -2924,8 +2929,6 @@ function pkTabPlan(m,L){
     if(!mul||!sel){toast("Isi tanggal mulai dan selesai");return}
     if(sel<mul){toast("Tanggal selesai tidak boleh sebelum tanggal mulai");return}
     var gu=$("pkGuru").value.trim().toUpperCase(),guHp=$("pkGuruHp").value.trim();
-    if(!ed&&!gu){toast("Isi nama guru pembimbing");return}
-    if(!ed&&!guHp){toast("Isi nomor WA guru pembimbing");return}
     if(guHp&&pkWa(guHp).replace(/^62/,"").length<8){toast("Nomor WA guru tidak valid");return}
     var o={guru:gu,guruHp:guHp,nama:nama,sekolah:sek,jurusan:$("pkJur").value.trim().toUpperCase(),bagian:$("pkBag").value.trim().toUpperCase(),mulai:mul,selesai:sel,hp:$("pkHp").value.trim()};
     if(ed){for(var k in o)ed[k]=o[k];toast("Perubahan disimpan")}
