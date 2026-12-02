@@ -173,6 +173,10 @@ main.w{flex:1 0 auto;width:100%;box-sizing:border-box;padding-bottom:28px}
 .pk button.on{background:var(--navy);color:#fff}.pk button.on small{color:#cfd6ee}
 .pk button:disabled{opacity:.5;cursor:not-allowed}
 .pk .em{text-align:center;color:var(--mu);padding:14px 0;font-size:14px}
+.cf{margin-top:12px;text-align:center;font-size:15px;line-height:1.4}
+.cf b{color:var(--navy)}
+.cb{display:flex;gap:8px}
+.cb .btn{margin-top:8px;min-height:48px;font-size:15px;padding:8px 12px}
 </style>
 </head>
 <body>
@@ -228,7 +232,8 @@ main.w{flex:1 0 auto;width:100%;box-sizing:border-box;padding-bottom:28px}
       </div>
       <div class="fbar" id="fc"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 9.5 4-1.2 7-5 7-9.5V6l-7-3z"/><path d="m9 12 2 2 4-4"/></svg><span id="fct">Foto akan digunakan sebagai bukti absensi</span></div>
       <div class="gm" id="gm"></div>
-      <div class="field" id="regsel" hidden><label for="rn">Pilih nama peserta</label><select id="rn"></select></div>
+      <div class="cf" id="cfm" hidden><div id="cfq"></div><div class="cb"><button type="button" class="btn p" id="cfy">Ya, benar</button><button type="button" class="btn o" id="cfn">Bukan saya</button></div></div>
+      <div class="field" id="regsel" hidden><label for="rn" id="rnl">Pilih nama peserta</label><select id="rn"></select></div>
       <button class="btn p big" id="snap" disabled><svg viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM9 2 7.2 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3.2L15 2H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg><span id="snapt">Ambil Foto</span></button>
       <button class="btn p big" id="send" hidden>Kirim Absen</button>
       <button class="btn o" id="again" disabled><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.74 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>Ulangi Foto</button>
@@ -303,7 +308,7 @@ function okAnim(){
 }
 var P=[],cur=null,loc=null,locErr=false,stream=null,img="",tglSrv="";
 var BKL={lat:-6.702038,lng:108.496141,r:200},locOk=false;
-var mode="absen",REF={},streak=0,base=null;
+var mode="absen",REF={},streak=0,base=null,pick=false;
 var FM=null,ref=null,refReady=false,faceOk=false,camFail=false,enr=[],lastEnr=0,loopId=0,wj=null,FTH=0.5,ENR_N=4;
 
 function show(id){["s1","s2","s3"].forEach(function(x){$(x).hidden=x!==id});hero(id);window.scrollTo(0,0)}
@@ -390,6 +395,7 @@ function faceStep(d){
     fchip(faceOk?"Wajah siap didaftarkan. Ambil foto.":"Merekam wajah "+enr.length+"/"+ENR_N+". Lihat lurus ke kamera.",faceOk?"ok":"");
     return;
   }
+  if(m.amb){streak=0;if(cur){cur=null;hero("s2")}faceOk=true;fchip("Wajah mirip beberapa peserta. Nama dikonfirmasi setelah foto.","ok");return}
   if(m.p){
     if(cur&&cur.id===m.p.id)streak++;else{cur=m.p;streak=1;hero("s2")}
     if(streak<2){faceOk=false;fchip("Mengenali wajah…","");return}
@@ -421,7 +427,8 @@ function faceCheck(c){
     if(r.length!==1)return Promise.reject(r.length?"Terdeteksi lebih dari satu wajah. Ulangi foto, hanya wajahmu.":"Wajah tidak terdeteksi di foto. Ulangi dengan wajah terlihat jelas.");
     var d=Array.from(r[0].descriptor),m=ident(d);
     if(mode==="absen"){
-      if(!m.p)return Promise.reject(m.amb?"Wajah belum pasti dikenali. Ulangi foto menghadap lurus ke kamera.":"Wajah belum terdaftar. Buka menu ☰ lalu pilih Registrasi Wajah.");
+      if(m.amb){cur=null;hero("s2");return rd(d)}
+      if(!m.p)return Promise.reject("Wajah belum terdaftar. Buka menu ☰ lalu pilih Registrasi Wajah.");
       if(m.p.done)return Promise.reject(m.p.nama+", kamu sudah absen hari ini pukul "+m.p.done+".");
       cur=m.p;hero("s2");return rd(d);
     }
@@ -462,18 +469,18 @@ function gps(){
 function startCam(){
   cur=null;
   $("vid").hidden=false;$("pv").hidden=true;
-  $("snap").hidden=false;$("send").hidden=true;$("send").disabled=false;$("regsel").hidden=true;$("rn").value="";$("again").disabled=true;$("e2").textContent="";camFail=false;faceReset();upd();$("vf").className="vf";hero("s2");
+  $("snap").hidden=false;$("send").hidden=true;$("send").disabled=false;$("regsel").hidden=true;$("rn").value="";$("cfm").hidden=true;pick=false;$("again").disabled=true;$("e2").textContent="";camFail=false;faceReset();upd();$("vf").className="vf";hero("s2");
   if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
     navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false}).then(function(s){stream=s;$("vid").srcObject=s;faceLoop()}).catch(function(){$("vid").hidden=true;camFail=true;$("vf").classList.add("nocam");faceLoop()});
   }else{$("vid").hidden=true;camFail=true;$("vf").classList.add("nocam");faceLoop()}
 }
 
 function begin(m){
-  mode=m;cur=null;ref=null;refReady=false;$("e1").textContent="";
+  loopId++;stopCam();mode=m;cur=null;ref=null;refReady=false;pick=false;$("e1").textContent="";
   if(m==="daftar"){
     var h='<option value="">— Pilih nama —</option>',n=0;
     P.forEach(function(p){if(!p.wajah&&!p.done){n++;h+='<option value="'+p.id+'">'+esc(p.nama)+(p.sekolah?' · '+esc(p.sekolah):'')+'</option>'}});
-    if(!n){$("e1").textContent=P.length?"Semua peserta aktif sudah terdaftar wajahnya atau sudah absen hari ini.":"Daftar peserta belum tersedia.";return}
+    if(!n){show("s1");$("e1").textContent=P.length?"Semua peserta aktif sudah terdaftar wajahnya atau sudah absen hari ini.":"Daftar peserta belum tersedia.";return}
     $("rn").innerHTML=h;
   }
   $("pt1").textContent=m==="daftar"?"Registrasi Wajah":"Scan Wajah";$("pt2").textContent=m==="daftar"?"rekam wajahmu":"untuk Absen";
@@ -499,11 +506,12 @@ function done(el,w,h){
   loopId++;b.disabled=true;$("snapt").textContent="Memeriksa Wajah…";$("e2").textContent="";
   faceCheck(c).then(function(desc){
     wj=desc;base=c;
-    stamp(mode==="absen"&&cur?cur.nama:"Registrasi wajah");
+    stamp(mode==="absen"?(cur?cur.nama:"Menunggu konfirmasi nama"):"Registrasi wajah");
     stopCam();$("vid").hidden=true;$("pv").hidden=false;$("vf").classList.add("shot");
     $("snap").hidden=true;$("send").hidden=false;$("again").disabled=false;
     if(mode==="daftar"){$("regsel").hidden=false;$("send").disabled=!$("rn").value;fchip("Wajah terekam. Pilih namamu di bawah, lalu simpan.","ok")}
-    else fchip("Wajah dikenali: "+cur.nama+". Foto dipakai sebagai bukti absensi","ok");
+    else if(cur){$("send").disabled=true;$("cfq").innerHTML="Wajah dikenali sebagai <b>"+esc(cur.nama)+"</b>.<br>Apakah ini kamu?";$("cfm").hidden=false;fchip("Konfirmasi namamu sebelum mengirim","ok")}
+    else{startPick();fchip("Wajah mirip beberapa peserta. Pilih namamu.","ok")}
   }).catch(function(m){
     $("e2").textContent=String(m&&m.message||m);b.disabled=false;$("snapt").textContent="Ambil Foto";faceLoop();
   });
@@ -518,6 +526,13 @@ $("fi").onchange=function(){
   var im=new Image();im.onload=function(){done(im,im.naturalWidth,im.naturalHeight)};im.src=URL.createObjectURL(f);
 };
 $("again").onclick=startCam;
+function startPick(){
+  var h='<option value="">— Pilih nama —</option>';
+  P.forEach(function(p){if(p.wajah&&!p.done)h+='<option value="'+p.id+'">'+esc(p.nama)+(p.sekolah?' · '+esc(p.sekolah):'')+'</option>'});
+  $("rn").innerHTML=h;$("rnl").textContent="Pilih namamu yang benar";$("cfm").hidden=true;$("regsel").hidden=false;pick=true;$("send").disabled=true;
+}
+$("cfy").onclick=function(){$("cfm").hidden=true;$("send").disabled=false;fchip("Nama dikonfirmasi: "+cur.nama,"ok")};
+$("cfn").onclick=function(){startPick();fchip("Pilih namamu dari daftar peserta terdaftar","ok")};
 $("rn").onchange=function(){
   var v=this.value,t=null;P.forEach(function(p){if(p.id===v)t=p});
   if(base&&!$("pv").hidden)stamp(t?t.nama:"Registrasi wajah");
@@ -525,7 +540,7 @@ $("rn").onchange=function(){
 };
 
 $("send").onclick=function(){
-  var b=$("send"),pid=mode==="daftar"?$("rn").value:(cur&&cur.id),tp=null;
+  var b=$("send"),pid=(mode==="daftar"||pick)?$("rn").value:(cur&&cur.id),tp=null;
   P.forEach(function(p){if(p.id===pid)tp=p});
   if(!tp)return;
   b.disabled=true;b.textContent="Mengirim…";$("e2").textContent="";
@@ -540,13 +555,11 @@ $("send").onclick=function(){
       show("s3");okAnim();return}
     $("e2").textContent=d.error==="sudah"?"Kamu sudah absen hari ini pukul "+d.jam+".":d.error==="peserta"?"Kamu tidak terdaftar aktif hari ini. Hubungi admin.":d.error==="kode"?"Kode absen salah. Hubungi admin.":d.error==="area"?"Lokasi kamu di luar area bengkel ("+d.jarak+" m). Dekati bengkel lalu coba lagi.":d.error==="cocok"?"Wajah tidak cocok dengan data "+tp.nama+". Ulangi foto atau hubungi admin.":d.error==="wajah"?"Wajah tidak terbaca. Ulangi foto.":"Gagal menyimpan: "+d.error;
   }).catch(function(){$("e2").textContent="Gagal mengirim. Periksa koneksi lalu coba lagi."})
-  .then(function(){b.disabled=mode==="daftar"&&!$("rn").value;b.textContent=mode==="daftar"?"Simpan Registrasi & Absen":"Kirim Absen"});
+  .then(function(){b.disabled=(mode==="daftar"||pick)&&!$("rn").value;b.textContent=mode==="daftar"?"Simpan Registrasi & Absen":"Kirim Absen"});
 };
 
 $("dlgok").onclick=function(){$("dlg").hidden=true};
-$("menu").onclick=function(){
-  if(!$("s1").hidden)$("pkd").hidden=false;else $("dlg").hidden=false;
-};
+$("menu").onclick=function(){$("pkd").hidden=false};
 $("mabs").onclick=function(){$("pkd").hidden=true;if(!$("go").disabled)begin("absen")};
 $("mreg").onclick=function(){$("pkd").hidden=true;begin("daftar")};
 $("mrule").onclick=function(){$("pkd").hidden=true;$("dlg").hidden=false};
