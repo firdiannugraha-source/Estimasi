@@ -3,7 +3,7 @@
 function pwHash(t){var a=5381,b=0;for(var i=0;i<t.length;i++){var c=t.charCodeAt(i);a=((a<<5)+a+c)>>>0;b=(c+(b<<6)+(b<<16)-b)>>>0}return a+"-"+b}
 var ADM_USERS={admin:"4182560653-2358517900"};   /* akun bawaan (hash lama); password bisa diganti lewat Pengaturan > Akun Login */
 /* NAIKKAN VERSI SETIAP ADA EDIT: kecil=patch (x.x.+1), fitur=minor (x.+1.0), besar=major (+1.0.0) */
-var APP_VER="2.2.0";
+var APP_VER="2.3.0";
 /* SHEET_ON=true = terhubung Google Sheet (data estimasi & akun). Untuk uji coba tanpa Sheet, ubah ke false. */
 var SHEET_ON=true;    /* true = data estimasi & akun tersambung ke Google Sheet. Untuk uji coba tanpa Sheet, ubah ke false */
 function hasOwn(o,k){return Object.prototype.hasOwnProperty.call(o,k)}
