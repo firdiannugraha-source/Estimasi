@@ -2,14 +2,14 @@
 /* ---- Man Power (Pengaturan) & Hubungi Mekanik via WhatsApp ---- */
 var POS=["Mekanik","Service Advisor","Foreman","Sparepart","Admin"];
 var MP_DEF=[
-  {n:"INDRA",p:"Mekanik",hp:"+62 896-0883-5457"},
-  {n:"ARYA",p:"Mekanik",hp:"+62 813-1926-7434"},
-  {n:"FIRDIAN",p:"Mekanik",hp:"089660433461"},
-  {n:"SUTRISNA",p:"Mekanik",hp:"+62 818-0211-6244"},
-  {n:"RINANDA",p:"Mekanik",hp:"+62 821-1823-9298"},
-  {n:"FIRMAN",p:"Mekanik",hp:"+62 899-9372-717"},
+  {n:"INDRA",p:"Mekanik",hp:""},
+  {n:"ARYA",p:"Mekanik",hp:""},
+  {n:"FIRDIAN",p:"Mekanik",hp:""},
+  {n:"SUTRISNA",p:"Mekanik",hp:""},
+  {n:"RINANDA",p:"Mekanik",hp:""},
+  {n:"FIRMAN",p:"Mekanik",hp:""},
   {n:"MAR'ANDI",p:"Service Advisor",hp:""}
-];
+];   /* nomor HP diisi lewat Pengaturan > Man Power (tersimpan di Sheet), tidak ditulis di kode */
 var MP=[];
 function ldMp(){
   var x=null;try{x=JSON.parse(localStorage.getItem("mp")||"null")}catch(e){}

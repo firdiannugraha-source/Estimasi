@@ -1,7 +1,7 @@
 /* Sinkron Google Sheet untuk data estimasi, Man Power, pengaturan, akun */
 (function(){
-  var URL_GS = "https://script.google.com/macros/s/AKfycbyK_UAfxtYtMhtSDgnG0-2qrsjOcrQZ0emfLaQEkA4_PgrXrnbfSCeX0tIbFmF0w3bFdw/exec";
-  var TOKEN  = "astrido1234"; // harus sama dengan di Code.gs
+  /* Semua permintaan lewat gsCall() di core.js: POST + sesi login. Tanpa login hanya boleh membuat estimasi baru. */
+  var verData = "", verPub = "";   // versi data terakhir dari server; bila belum berubah, server tidak mengirim ulang isi Sheet
 
   var snap = {};
   try { snap = JSON.parse(localStorage.getItem("estsnap") || "{}"); } catch(e){}
@@ -20,14 +20,17 @@
   function mpDirty(){ return MPUPD > 0 && snap[1] !== JSON.stringify(mpSyncRow()); }
 
   function cfgDirty(){ return CFGUPD > 0 && snap[2] !== JSON.stringify(cfgSyncRow()); }
-  function accDirty(){ return ACC.upd > 0 && snap[3] !== JSON.stringify(accSyncRow()); }
 
   function dirty(){
     var d = DB.rows.filter(function(r){ return snap[r.id] !== JSON.stringify(r); });
     if (mpDirty()) d.push(mpSyncRow());
     if (cfgDirty()) d.push(cfgSyncRow());
-    if (accDirty()) d.push(accSyncRow());
     return d;
+  }
+  // Tanpa login: hanya estimasi yang belum pernah terkirim (baru dibuat) yang boleh dikirim
+  function pushable(){
+    var d = dirty();
+    return SES.s ? d : d.filter(function(r){ return !r.mp && !r.cfg && snap[r.id] === undefined; });
   }
 
   // ---- indikator status sinkron ----
@@ -58,16 +61,12 @@
   // Kirim data yang baru/berubah ke Google Sheet
   function push(){
     if (!SHEET_ON || busy) return;
-    var rows = dirty();
-    var dels = delBlocked ? [] : DEL.slice();
+    var rows = pushable();
+    var dels = (delBlocked || !SES.s) ? [] : DEL.slice();
     if (!rows.length && !dels.length) return;
     var sent = rows.map(function(r){ return [r.id, JSON.stringify(r)]; });
     busy = true; gen++; updInd();
-    fetchT(URL_GS, {
-      method: "POST",
-      headers: {"Content-Type": "text/plain;charset=utf-8"},
-      body: JSON.stringify(dels.length ? {token: TOKEN, rows: rows, del: dels} : {token: TOKEN, rows: rows})
-    }).then(function(r){ return r.json(); }).then(function(d){
+    gsCall(dels.length ? {op: "data.put", rows: rows, del: dels} : {op: "data.put", rows: rows}).then(function(d){
       busy = false; gen++;
       if (!d.ok) throw new Error("ditolak: " + (d.error || "?"));
       sent.forEach(function(s){ snap[s[0]] = s[1]; });
@@ -83,7 +82,7 @@
       }
       lastOk = Date.now(); lastErr = false; updInd();
       toast("Tersimpan ke Google Sheet");
-      if (dirty().length || (DEL.length && !delBlocked)) push();
+      if (pushable().length || (DEL.length && !delBlocked && SES.s)) push();
     }).catch(function(err){
       busy = false; lastErr = true; updInd();
       toast("Gagal kirim: " + errMsg(err));
@@ -99,11 +98,14 @@
   }
 
   // Man Power dari Sheet: dipakai jika lebih baru dan tidak ada perubahan lokal yang belum terkirim
-  function applyMp(rm){
+  // Tanpa login server hanya mengirim nama & jabatan (tanpa nomor HP). Penanda "mppub" mencatat bahwa daftar lokal belum lengkap.
+  function mpPubLocal(){ try { return localStorage.getItem("mppub") === "1"; } catch(e){ return false; } }
+  function applyMp(rm, pub){
     if (!rm || !Array.isArray(rm.list)) return;
     var ru = +rm.upd || 0;
-    if (ru > MPUPD && !mpDirty()) {
+    if ((ru > MPUPD || (!pub && ru >= MPUPD && mpPubLocal())) && !mpDirty()) {
       MP = mpClean(rm.list); MPUPD = ru; mpStore();
+      try { localStorage.setItem("mppub", pub ? "1" : "0"); } catch(e){}
       snap[1] = JSON.stringify(mpSyncRow());
       mpApply();
       var open = !$("vst").classList.contains("hide") && !$("stBody").classList.contains("hide");
@@ -126,40 +128,37 @@
     }
   }
 
-  // Akun login dari Sheet
-  function applyAcc(rm){
-    if (!rm || !rm.users || typeof rm.users !== "object") return;
-    var ru = +rm.upd || 0;
-    if (ru > ACC.upd && !accDirty()) {
-      ACC.users = accClean(rm.users); ACC.upd = ru; accStore();
-      snap[3] = JSON.stringify(accSyncRow());
-      accAfterRemote();
-    } else if (ru === ACC.upd && ru > 0 && snap[3] === undefined) {
-      snap[3] = JSON.stringify(accSyncRow());
-    }
-  }
-
   // Ambil data terbaru dari Google Sheet lalu gabungkan
   function pull(showToast){
     if (!SHEET_ON) { if (showToast) toast("Mode beta: tidak terhubung ke Google Sheet"); return; }
     if (pulling || busy) return;
     var g0 = gen;
     pulling = true; updInd();
-    fetchT(URL_GS + "?token=" + encodeURIComponent(TOKEN)).then(function(r){ return r.json(); }).then(function(d){
+    var pub = !SES.s;
+    gsCall(pub ? {op: "pub.get", v: verPub} : {op: "data.get", v: verData}).then(function(d){
       pulling = false;
-      if (!d.ok) throw new Error("ditolak");
+      if (!d.ok) throw new Error(d.error || "ditolak");
       if (g0 !== gen || busy) { updInd(); return; }   // ada simpan/kirim saat menunggu: data dari Sheet sudah basi, abaikan
-      // pisahkan baris Man Power dari data estimasi
-      var mpRemote = null, cfgRemote = null, accRemote = null;
-      d.rows = d.rows.filter(function(r){
+      if (d.same) {                                   // tidak ada perubahan di server sejak pull terakhir
+        lastOk = Date.now(); lastErr = false; updInd();
+        if (showToast) toast("Data sudah yang terbaru");
+        push(); return;
+      }
+      // pisahkan baris Man Power & Pengaturan dari data estimasi
+      var mpRemote = null, cfgRemote = null;
+      d.rows = (d.rows || []).filter(function(r){
         if (r && r.mp === true) { mpRemote = r; return false; }
         if (r && r.cfg === true) { cfgRemote = r; return false; }
-        if (r && r.acc === true) { accRemote = r; return false; }
-        return true;
+        return !(r && r.acc === true);
       });
-      applyMp(mpRemote);
+      applyMp(mpRemote, pub);
       applyCfg(cfgRemote);
-      applyAcc(accRemote);
+      if (pub) {   // tanpa login: data estimasi tidak diunduh
+        verPub = d.ver || ""; lastOk = Date.now(); lastErr = false; updInd();
+        if (showToast) toast("Pengaturan dimuat. Login untuk melihat data estimasi");
+        push(); return;
+      }
+      verData = d.ver || "";
       var remote = {};
       d.rows.forEach(function(r){ if (DEL.indexOf(Number(r.id)) > -1) return; remote[r.id] = r; });   // yang antre dihapus jangan dimunculkan lagi
       var merged = [];
@@ -183,9 +182,9 @@
       rerender();
       if (showToast) toast("Dimuat ulang dari Google Sheet");
       push();           // kirim data lokal yang belum terkirim
-    }).catch(function(){
+    }).catch(function(e){
       pulling = false; lastErr = true; updInd();
-      if (showToast) toast("Tidak bisa terhubung ke Google Sheet");
+      if (showToast) toast("Tidak bisa terhubung ke Google Sheet (" + errMsg(e) + ")");
     });
   }
 
@@ -204,6 +203,8 @@
     _hr(id);
   };
 
+  window.syncNow = function(){ verData = ""; pull(); };   // dipanggil setelah login
+
   var _or = openRole;
   openRole = function(r){ _or(r); pull(); };
 
@@ -219,13 +220,12 @@
     test: function(cb){
       if (!SHEET_ON) { cb(false, "Mode beta: Google Sheet dimatikan, tidak ada koneksi yang diuji."); return; }
       var t0 = Date.now();
-      fetchT(URL_GS + "?token=" + encodeURIComponent(TOKEN)).then(function(r){ return r.json(); }).then(function(d){
+      gsCall({op: "ping"}).then(function(d){
         var ms = Date.now() - t0;
-        if (!d || !d.ok) { cb(false, "Server terjangkau (" + ms + " md) tetapi permintaan ditolak" + (d && d.error ? ": " + d.error : ". Cek TOKEN di web dan di Code.gs.")); return; }
-        var n = (d.rows || []).filter(function(r){ return !(r && (r.mp || r.cfg || r.acc)); }).length;
-        cb(true, "Terhubung ke Google Sheet (" + ms + " md). Isi Sheet: " + n + " data estimasi.");
+        if (!d || !d.ok) { cb(false, "Server terjangkau (" + ms + " md) tetapi menolak" + (d && d.error ? ": " + d.error : "") + (d && d.error === "versi" ? ". Code.gs belum versi 3.0.0." : "")); return; }
+        cb(true, "Terhubung ke Google Sheet (" + ms + " md). Server v" + (d.ver || "?") + ". Login: " + (SES.s ? SES.u + " (" + SES.r + ")" : "belum"));
       }).catch(function(e){
-        cb(false, "Tidak bisa terhubung" + (e && e.message ? " (" + e.message + ")" : "") + ". Cek internet atau URL Apps Script.");
+        cb(false, "Tidak bisa terhubung" + (e ? " (" + errMsg(e) + ")" : "") + ". Cek internet atau URL Apps Script.");
       });
     }
   };

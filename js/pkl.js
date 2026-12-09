@@ -346,14 +346,15 @@ function pkCapture(p,label,cb){
 function pkProof(r){
   var l=r.lin,fid=pkFid(r.furl);if(!l&&!r.furl)return"";
   var exp=r.ft&&Date.now()-r.ft>=1728e5;
-  return '<div class="pkp"><div>'+(exp?'<span class="sub">Foto dihapus otomatis (lewat 2 hari)</span>':'<img class="pkph" data-ph="'+esc(r.id+":in")+'"'+(fid?' data-fu="'+esc("https://drive.google.com/thumbnail?id="+fid+"&sz=w480")+'" data-fu2="'+esc("https://lh3.googleusercontent.com/d/"+fid+"=w480")+'"':'')+' referrerpolicy="no-referrer" alt="">')+'Masuk '+esc(pkJam(r))+(r.fq&&!exp?' \u00b7 menunggu upload':'')+'<br>'
-   +(r.furl&&!exp?'<a href="'+esc(r.furl)+'" target="_blank" rel="noopener">Foto di Drive</a>'+(l?' \u00b7 ':''):'')+(l?'<a href="'+esc(pkMap(l))+'" target="_blank" rel="noopener">Lihat lokasi</a>':'')+'</div></div>';
+  return '<div class="pkp"><div>'+(exp?'<span class="sub">Foto dihapus otomatis (lewat 2 hari)</span>':'<img class="pkph" data-ph="'+esc(r.id+":in")+'"'+(fid?' data-fid="'+esc(fid)+'"':'')+' referrerpolicy="no-referrer" alt="">')+'Masuk '+esc(pkJam(r))+(r.fq&&!exp?' \u00b7 menunggu upload':'')+'<br>'
+   +(r.furl&&!exp&&/^https:\/\//.test(r.furl)?'<a href="'+esc(r.furl)+'" target="_blank" rel="noopener">Foto di Drive (pemilik)</a>'+(l?' \u00b7 ':''):'')+(l?'<a href="'+esc(pkMap(l))+'" target="_blank" rel="noopener">Lihat lokasi</a>':'')+'</div></div>';
 }
 /* upload foto ke Google Drive lewat Apps Script; foto di Drive dihapus otomatis setelah 2 hari oleh trigger di script */
 function pkUp(r,img){
   var p=pkItem(r.pkl);if(!r||!SHEET_ON||!navigator.onLine)return;
-  fetchT(OPL_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:OPL_TOKEN,pklFoto:1,id:r.id,tgl:r.tgl,nama:p?p.nama:"",img:img})})
-   .then(function(x){return x.json()}).then(function(res){if(res&&res.ok){r.fq="";r.furl=res.url||"";pkSv();if(!$("vpkl").classList.contains("hide"))pkRender()}}).catch(function(){});
+  if(!SES.s)return;
+  gsCall({op:"pkl.foto",id:r.id,tgl:r.tgl,nama:p?p.nama:"",img:img},60000)
+   .then(function(res){if(res&&res.ok){r.fq="";r.furl=res.url||"";pkSv();if(!$("vpkl").classList.contains("hide"))pkRender()}}).catch(function(){});
 }
 function pkUpRetry(){PKL.abs.forEach(function(r){if(r.fq&&r.ft&&Date.now()-r.ft<1728e5)pkGet(r.id+":in").then(function(img){if(img)pkUp(r,img)}).catch(function(){})})}
 function pkPurge(){
@@ -605,10 +606,15 @@ function pkTabAbs(m){
   h+=pkDetCard(pkS.det,bln);
   m.innerHTML=h;
   Array.prototype.forEach.call(m.querySelectorAll("img[data-ph]"),function(im){
-    var fu=im.getAttribute("data-fu");
-    var fu2=im.getAttribute("data-fu2"),tried=0;
-    im.onerror=function(){if(fu2&&!tried&&im.src!==fu2){tried=1;im.src=fu2}else im.style.display="none"};
-    pkGet(im.getAttribute("data-ph")).then(function(v){if(v)im.src=v;else if(fu)im.src=fu;else im.style.display="none"}).catch(function(){if(fu)im.src=fu;else im.style.display="none"});
+    var fid=im.getAttribute("data-fid");
+    im.onerror=function(){im.style.display="none"};
+    /* foto di Drive bersifat privat: diambil lewat server dengan sesi login, lalu disimpan sementara di memori */
+    function viaServer(){
+      if(!fid||!SES.s){im.style.display="none";return}
+      if(PK_FOTO[fid]){im.src=PK_FOTO[fid];return}
+      gsCall({op:"foto.get",fid:fid},60000).then(function(d){if(d&&d.ok&&d.img){PK_FOTO[fid]=d.img;im.src=d.img}else im.style.display="none"}).catch(function(){im.style.display="none"});
+    }
+    pkGet(im.getAttribute("data-ph")).then(function(v){if(v)im.src=v;else viaServer()}).catch(viaServer);
   });
   $("pkAbsTgl").onchange=function(){pkS.tglA=this.value||today;pkRender()};
   $("pkBln").onchange=function(){pkS.bln=this.value||today.slice(0,7);pkS.det="";pkS.detDay="";pkRender()};
@@ -712,9 +718,13 @@ function pkInd(){
   else t="Menghubungkan\u2026";
   el.textContent=t;
 }
+var pkVer="",PK_FOTO={};
 function pkPull(){
-  return fetchT(OPL_URL+"?pkl=1&token="+encodeURIComponent(OPL_TOKEN)).then(function(r){return r.json()}).then(function(d){
+  if(!SES.s)return Promise.resolve();   /* sinkron PKL hanya untuk yang sudah login */
+  return gsCall({op:"pkl.get",v:pkVer}).then(function(d){
     if(!d||!d.ok)throw new Error(d&&d.error||"?");
+    if(d.same)return;
+    pkVer=d.ver||"";
     var first=!PKL.synced,changed=false;
     (d.rows||[]).forEach(function(rr){
       var key=String(rr.key),p=key.split(":"),t=p[0],id=p.slice(1).join(":"),u=Number(rr.u)||0;
@@ -752,9 +762,9 @@ function pkPush(){
     rows.push(row);
   });
   Object.keys(PKL.del).forEach(function(k){delSent[k]=PKL.del[k];rows.push({key:k,u:PKL.del[k],del:1,json:""})});
-  if(!rows.length)return Promise.resolve();
+if(!rows.length||!SES.s)return Promise.resolve();
   pkSv(true);
-  return fetchT(OPL_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:OPL_TOKEN,pkl:1,rows:rows})}).then(function(r){return r.json()}).then(function(res){
+  return gsCall({op:"pkl.put",rows:rows}).then(function(res){
     if(!res||!res.ok)throw new Error(res&&res.error||"?");
     d.forEach(function(x){PKL.syn[x.key]=x.j});
     Object.keys(delSent).forEach(function(k){if(PKL.del[k]===delSent[k])delete PKL.del[k]});

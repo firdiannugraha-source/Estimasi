@@ -483,8 +483,7 @@ $("oplSetSave").onclick=function(){oplSetCommit(false)};
 
 
 /* ---- Sinkron ke Google Sheet (sheet "engine purchaging", Apps Script yang sama dengan data estimasi) ---- */
-var OPL_URL="https://script.google.com/macros/s/AKfycbyK_UAfxtYtMhtSDgnG0-2qrsjOcrQZ0emfLaQEkA4_PgrXrnbfSCeX0tIbFmF0w3bFdw/exec";   /* sama dengan URL_GS */
-var OPL_TOKEN="astrido1234";   /* sama dengan TOKEN di Code.gs */
+var oplVer="";   /* versi data terakhir dari server (bila belum berubah, server tidak mengirim ulang isi sheet) */
 var OPL_TYPES=["cat","masuk","jual","aktual"],oplBusy=false,oplErr=false,oplLast=0,oplT=null;
 function oplList(t){return t==="cat"?OPL.cats:OPL[t]}
 function oplJ(r){var o={};for(var k in r)if(k!=="u")o[k]=r[k];return JSON.stringify(o)}
@@ -506,8 +505,11 @@ function oplInd(){
   el.textContent=t;
 }
 function oplPull(){
-  return fetchT(OPL_URL+"?opl=1&token="+encodeURIComponent(OPL_TOKEN)).then(function(r){return r.json()}).then(function(d){
+  if(!SES.s)return Promise.resolve();   /* sinkron OPL hanya untuk yang sudah login */
+  return gsCall({op:"opl.get",v:oplVer}).then(function(d){
     if(!d||!d.ok)throw new Error(d&&d.error||"?");
+    if(d.same)return;
+    oplVer=d.ver||"";
     var first=!OPL.synced,changed=false;
     (d.rows||[]).forEach(function(rr){
       var key=String(rr.key),p=key.split(":"),t=p[0],id=p.slice(1).join(":"),u=Number(rr.u)||0,arr=oplList(t);
@@ -540,9 +542,9 @@ function oplPush(){
   var d=oplDirty(),now=Date.now(),rows=[],delSent={};
   d.forEach(function(x){x.r.u=Math.max(now,(x.r.u||0)+1);rows.push({key:x.key,u:x.r.u,json:x.j,opl:x.t==="cat"?x.r.n:oplCatNameOf(x.r.cat)})});
   Object.keys(OPL.del).forEach(function(k){delSent[k]=OPL.del[k];rows.push({key:k,u:OPL.del[k],del:1,json:"",opl:""})});
-  if(!rows.length)return Promise.resolve();
+if(!rows.length||!SES.s)return Promise.resolve();
   oplSv(true);
-  return fetchT(OPL_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:OPL_TOKEN,opl:1,rows:rows})}).then(function(r){return r.json()}).then(function(res){
+  return gsCall({op:"opl.put",rows:rows}).then(function(res){
     if(!res||!res.ok)throw new Error(res&&res.error||"?");
     d.forEach(function(x){OPL.syn[x.key]=x.j});
     Object.keys(delSent).forEach(function(k){if(OPL.del[k]===delSent[k])delete OPL.del[k]});

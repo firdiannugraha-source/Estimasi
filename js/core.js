@@ -6,6 +6,16 @@ function ld(){try{var x=JSON.parse(localStorage.getItem("estdb")||"null");if(x)D
 function sv(){try{localStorage.setItem("estdb",JSON.stringify(DB))}catch(e){}try{fuBadge()}catch(e){}}
 ld();
 
+/* Alamat Apps Script. Semua permintaan memakai POST + sesi login (tidak ada token bersama lagi). */
+var GS_URL="https://script.google.com/macros/s/AKfycbyK_UAfxtYtMhtSDgnG0-2qrsjOcrQZ0emfLaQEkA4_PgrXrnbfSCeX0tIbFmF0w3bFdw/exec";
+var SES={u:"",r:"",s:"",e:0};   /* sesi dari server: user, peran (admin/sa/sp), token, kedaluwarsa */
+function gsCall(body,ms){
+  if(SES.s&&body.s===undefined)body.s=SES.s;
+  return fetchT(GS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)},ms)
+    .then(function(r){return r.json()})
+    .then(function(d){if(d&&d.error==="sesi"&&SES.s&&typeof sesExpired==="function")sesExpired();return d});
+}
+
 /* fetch dengan batas waktu (default 30 dtk) supaya sinkron tidak menggantung */
 function fetchT(url,opt,ms){
   if(!window.AbortController)return fetch(url,opt);

@@ -48,11 +48,6 @@ function cfgAfterRemote(){
   tipeBuild();fuInfoSet();fuBadge();
   if(!settingsOpen())cfRender();
 }
-function accAfterRemote(){
-  if(ADM&&!accHas(ADM)){lgOut();toast("Akun Anda sudah dihapus dari daftar")}
-  accRender();
-}
-
 /* ---- Aturan Follow Up ---- */
 function fuDaysTxt(){var d=FU_DAYS;return d>=7&&d%7===0?(d/7)+" minggu":d+" hari"}
 function fuInfoSet(){
@@ -161,52 +156,65 @@ $("cfTipeReset").onclick=function(){
   TIPE=tipeCopy(TIPE_DEF);cfgCommit();tipeBuild();tipeEd();toast("Dikembalikan ke bawaan");
 };
 
-/* ---- Akun Login ---- */
-function accCommit(){ACC.upd=Date.now();accStore();try{sv()}catch(e){}}
-function accSetPw(u,p){
-  if(p.length<6){toast("Password minimal 6 karakter");return false}
-  if(p.length>64){toast("Password maksimal 64 karakter");return false}
-  ACC.users[u]=pwNew(u,p,rndSalt());accCommit();return true;
+/* ---- Akun Login (dikelola di server; hash password tidak pernah dikirim ke web) ---- */
+var ACCL=[],ROLE_LBL={admin:"Admin",sa:"Service Advisor",sp:"Sparepart"};
+function accMsg(d){
+  var m={ada:"Username sudah dipakai",password:"Password harus 8 sampai 64 karakter",username:"Username 3-20 huruf/angka, tanpa spasi",role:"Peran tidak dikenal",
+    diri:"Tidak bisa menghapus akun yang sedang dipakai",terakhir:"Tidak bisa menghapus admin terakhir",akses:"Hanya admin yang boleh mengelola akun",tidakada:"Akun tidak ditemukan",sibuk:"Server sibuk, coba lagi"};
+  return (d&&m[d.error])||("Gagal"+(d&&d.error?" ("+d.error+")":""));
+}
+function accLoad(){
+  var box=$("cfAcc");if(!box)return;
+  if(!ADM){box.innerHTML="";return}
+  box.innerHTML='<div class="sub" style="margin:0">Memuat daftar akun…</div>';
+  gsCall({op:"acc.list"}).then(function(d){
+    if(d&&d.ok){ACCL=d.list;accRender()}
+    else box.innerHTML='<div class="sub" style="margin:0">Gagal memuat akun: '+esc(accMsg(d))+'</div>';
+  }).catch(function(e){box.innerHTML='<div class="sub" style="margin:0">Tidak bisa terhubung ke server ('+esc(errMsg(e))+')</div>'});
 }
 function accRender(){
   var box=$("cfAcc");if(!box)return;box.innerHTML="";
-  var names=["admin"].concat(Object.keys(ACC.users).filter(function(k){return k!=="admin"}).sort());
-  names.forEach(function(u){
-    var row=document.createElement("div");row.className="mp-row";
+  ACCL.forEach(function(a){
+    var u=a.u,row=document.createElement("div");row.className="mp-row";
     var top=document.createElement("div");top.className="mp-top";top.style.marginBottom="0";top.style.alignItems="center";
     var nm=document.createElement("div");nm.className="acc-name";
-    nm.innerHTML="<b>"+esc(u)+"</b>"+(u==="admin"?'<span class="acc-tag">bawaan</span>':"")+(u===ADM?'<span class="acc-tag">Anda</span>':"");
+    nm.innerHTML="<b>"+esc(u)+"</b><span class=\"acc-tag\">"+esc(ROLE_LBL[a.r]||a.r)+"</span>"+(u===ADM?'<span class="acc-tag">Anda</span>':"")+(a.baru===false?'<span class="acc-tag">belum login di sistem baru</span>':"");
     var pb=document.createElement("button");pb.type="button";pb.className="fu-edit";pb.innerHTML=ic("edit")+"Ganti password";
-    top.appendChild(nm);top.appendChild(pb);
-    if(u!=="admin"){
-      var db=document.createElement("button");db.type="button";db.className="del-btn";db.setAttribute("aria-label","Hapus akun");db.title="Hapus akun";db.innerHTML=ic("trash");
-      db.onclick=function(){
-        if(u===ADM){toast("Tidak bisa menghapus akun yang sedang dipakai");return}
-        if(!confirm("Hapus akun \""+u+"\"? Akun ini tidak bisa login lagi di semua perangkat."))return;
-        delete ACC.users[u];accCommit();accRender();toast("Akun dihapus");
-      };
-      top.appendChild(db);
-    }
+    var db=document.createElement("button");db.type="button";db.className="del-btn";db.setAttribute("aria-label","Hapus akun");db.title="Hapus akun";db.innerHTML=ic("trash");
+    top.appendChild(nm);top.appendChild(pb);top.appendChild(db);
+    db.onclick=function(){
+      if(u===ADM){toast("Tidak bisa menghapus akun yang sedang dipakai");return}
+      if(!confirm("Hapus akun \""+u+"\"? Akun ini langsung tidak bisa login lagi di semua perangkat."))return;
+      gsCall({op:"acc.del",u:u}).then(function(d){if(d&&d.ok){toast("Akun dihapus");accLoad()}else toast(accMsg(d))}).catch(function(e){toast("Tidak bisa terhubung ("+errMsg(e)+")")});
+    };
     row.appendChild(top);
     var pw=document.createElement("div");pw.className="hide";pw.style.marginTop="10px";
-    var pi=document.createElement("input");pi.type="password";pi.autocomplete="new-password";pi.placeholder="Password baru (minimal 6 karakter)";
+    var pi=document.createElement("input");pi.type="password";pi.autocomplete="new-password";pi.placeholder="Password baru (minimal 8 karakter)";
     var br=document.createElement("div");br.className="btn-row";br.style.marginTop="8px";
     var ok=document.createElement("button");ok.type="button";ok.className="b";ok.textContent="Simpan password";
     var no=document.createElement("button");no.type="button";no.className="b o";no.textContent="Batal";
     br.appendChild(ok);br.appendChild(no);pw.appendChild(pi);pw.appendChild(br);row.appendChild(pw);
     pb.onclick=function(){pw.classList.toggle("hide");if(!pw.classList.contains("hide"))pi.focus()};
     no.onclick=function(){pi.value="";pw.classList.add("hide")};
-    ok.onclick=function(){if(accSetPw(u,pi.value)){pi.value="";pw.classList.add("hide");toast("Password "+u+" diganti")}};
+    ok.onclick=function(){
+      if(pi.value.length<8){toast("Password minimal 8 karakter");return}
+      ok.disabled=true;
+      gsCall({op:"acc.pass",u:u,p:pi.value}).then(function(d){
+        if(d&&d.ok){pi.value="";pw.classList.add("hide");toast("Password "+u+" diganti");accLoad()}else toast(accMsg(d));
+      }).catch(function(e){toast("Tidak bisa terhubung ("+errMsg(e)+")")}).then(function(){ok.disabled=false});
+    };
     pi.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();ok.click()}});
     box.appendChild(row);
   });
 }
 $("cfAadd").onclick=function(){
-  var u=$("cfAu").value.trim().toLowerCase(),p=$("cfAp").value;
+  var u=$("cfAu").value.trim().toLowerCase(),p=$("cfAp").value,r=$("cfAr").value,b=$("cfAadd");
   if(!/^[a-z0-9]{3,20}$/.test(u)){toast("Username 3-20 huruf/angka, tanpa spasi");$("cfAu").focus();return}
-  if(accHas(u)){toast("Username sudah dipakai");$("cfAu").focus();return}
-  if(!accSetPw(u,p)){$("cfAp").focus();return}
-  $("cfAu").value="";$("cfAp").value="";accRender();toast("Akun \""+u+"\" ditambahkan");
+  if(p.length<8||p.length>64){toast("Password 8 sampai 64 karakter");$("cfAp").focus();return}
+  b.disabled=true;
+  gsCall({op:"acc.add",u:u,p:p,r:r}).then(function(d){
+    if(d&&d.ok){$("cfAu").value="";$("cfAp").value="";toast("Akun \""+u+"\" ditambahkan");accLoad()}else toast(accMsg(d));
+  }).catch(function(e){toast("Tidak bisa terhubung ("+errMsg(e)+")")}).then(function(){b.disabled=false});
 };
 
 /* ---- Status Sistem ---- */
@@ -232,7 +240,7 @@ function sysRender(){
     ["Data estimasi di perangkat",DB.rows.length+" data"],
     ["Menunggu kirim ke Sheet",s.pending+" data"],
     ["Antrean hapus",s.del+" data"+(s.delBlocked?" (Code.gs belum mendukung hapus)":"")],
-    ["Login sebagai",ADM||USR||"-"]
+    ["Login sebagai",SES.s?SES.u+" ("+SES.r+")":"-"]
   ];
   $("sysBox").innerHTML=rows.map(function(r){return '<div class="sys-row"><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'}).join("");
 }
@@ -254,7 +262,7 @@ setInterval(sysRender,5000);
 function cfRender(){
   $("cfWa").value=WA_TPL;waPrev();
   $("cfDays").value=FU_DAYS;$("cfMax").value=FU_MAX_MONTHS;
-  tipeEd();accRender();sysRender();
+  tipeEd();accLoad();sysRender();
 }
 cfgLoad();tipeBuild();fuInfoSet();fuBadge();cfRender();
 try{["rmdlist","rmdTpl","rmdCd","rmdRpt"].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
