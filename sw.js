@@ -1,7 +1,7 @@
 /* Service worker Estimasi Part - Astrido Rejeki Daihatsu
    Strategi: jaringan dulu (supaya perubahan dari GitHub langsung terpakai), cache sebagai cadangan saat offline.
    Panggilan ke Google Apps Script tidak pernah dicache. */
-var CACHE="estimasi-part-v2.3.0";
+var CACHE="estimasi-part-v2.2.1";
 var SHELL=[
   "./",
   "index.html",
@@ -35,7 +35,10 @@ var SHELL=[
   "img/hero-5.jpg",
   "img/hero-6.jpg",
   "img/hero-7.jpg",
-  "img/logo.png"
+  "img/logo.png",
+  "img/icon-192.png",
+  "img/icon-512.png",
+  "img/icon-maskable-512.png"
 ];
 var CDN=["https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"];
 
