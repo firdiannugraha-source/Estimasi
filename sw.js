@@ -1,7 +1,7 @@
 /* Service worker Estimasi Part - Astrido Rejeki Daihatsu
    Strategi: jaringan dulu (supaya perubahan dari GitHub langsung terpakai), cache sebagai cadangan saat offline.
    Panggilan ke Google Apps Script tidak pernah dicache. */
-var CACHE="estimasi-part-v2.2.1";
+var CACHE="estimasi-part-v3.0.0";
 var SHELL=[
   "./",
   "index.html",

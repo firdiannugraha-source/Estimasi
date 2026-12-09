@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
+<meta name="app-version" content="3.0.0">
 <meta name="color-scheme" content="light">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Absen PKL · Astrido Rejeki Daihatsu</title>
@@ -327,7 +328,8 @@ main.w{flex:1 0 auto;width:100%;box-sizing:border-box;padding-bottom:28px}
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/dist/face-api.js"></script>
 <script>
-/* Samakan dengan Code.gs: URL web app dan ABSEN_KODE */
+/* Samakan dengan Code.gs: URL web app dan properti ABSEN_KODE (diisi lewat setupAwal) */
+/* v3.0.0: kode ini hanya kunci halaman absen (bukan rahasia). Pencocokan wajah & lokasi dilakukan di server. */
 var URL_GS="https://script.google.com/macros/s/AKfycbyK_UAfxtYtMhtSDgnG0-2qrsjOcrQZ0emfLaQEkA4_PgrXrnbfSCeX0tIbFmF0w3bFdw/exec";
 var KODE="pkl-d469c93932";
 
@@ -340,11 +342,20 @@ function okAnim(){
     setSt(true);i.classList.add("ok2");$("stt").textContent="Sudah Absen";
   },850);
 }
-var P=[],cur=null,loc=null,locErr=false,stream=null,img="",tglSrv="";
+var cands=null,P=[],cur=null,loc=null,locErr=false,stream=null,img="",tglSrv="";
 var BKL={lat:-6.702038,lng:108.496141,r:200},locOk=false;
 var mode="absen",REF={},streak=0,base=null,pick=false;
 var FM=null,ref=null,refReady=false,faceOk=false,camFail=false,enr=[],lastEnr=0,loopId=0,wj=null,FTH=0.5,ENR_N=4;
 
+function post(b,ms){
+  var c=window.AbortController?new AbortController():null,t=c?setTimeout(function(){c.abort()},ms||30000):0;
+  return fetch(URL_GS,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(b),signal:c?c.signal:undefined})
+    .then(function(r){clearTimeout(t);return r.json()},function(e){clearTimeout(t);throw new Error(e&&e.name==="AbortError"?"Server terlalu lama menjawab. Periksa koneksi lalu coba lagi.":"Gagal terhubung ke server. Periksa koneksi lalu coba lagi.")});
+}
+function errTxt(d,nm){
+  var e=d&&d.error;
+  return e==="kode"?"Kode absen salah. Hubungi admin.":e==="terkunci"?"Terlalu banyak percobaan. Coba lagi beberapa menit lagi.":e==="sibuk"?"Server sedang sibuk, coba lagi sebentar lagi.":e==="wajah"?"Wajah tidak terbaca. Ulangi foto.":e==="sudah"?"Kamu sudah absen hari ini pukul "+d.jam+".":e==="peserta"?"Kamu tidak terdaftar aktif hari ini. Hubungi admin.":e==="area"?"Lokasi kamu di luar area bengkel ("+d.jarak+" m). Dekati bengkel lalu coba lagi.":e==="cocok"?"Wajah tidak cocok dengan data "+(nm||"peserta")+". Ulangi foto atau hubungi admin.":e==="wajahsudah"?"Wajah ini sudah terdaftar atas nama peserta lain. Hubungi admin.":e==="besar"||e==="img"?"Foto tidak bisa diproses. Ulangi foto.":e==="lokasi"?"Lokasi tidak valid. Ambil lokasi lagi.":e==="versi"?"Halaman perlu diperbarui. Muat ulang halaman.":"Gagal: "+(e||"tidak diketahui");
+}
 function show(id){["s1","s2","s3"].forEach(function(x){$(x).hidden=x!==id});hero(id);window.scrollTo(0,0)}
 function renderSkor(k){
   var b=$("skr");
@@ -384,14 +395,14 @@ document.addEventListener("pointerdown",function(e){
 
 function load(){
   $("e1").textContent="";
-  fetch(URL_GS+"?absen=1&kode="+encodeURIComponent(KODE)).then(function(r){return r.json()}).then(function(d){
+  post({op:"absen.list",kode:KODE}).then(function(d){
     if(!d.ok)throw new Error(d.error);
     P=d.rows;tglSrv=d.tgl;
     $("tgl").textContent=P.length?"":"Tidak ada peserta PKL aktif hari ini.";
     $("go").disabled=!P.length;hero("s1");
   }).catch(function(e){
     $("tgl").textContent="";
-    $("e1").textContent=e.message==="kode"?"Kode absen salah. Hubungi admin.":"Gagal memuat daftar. Periksa koneksi lalu muat ulang halaman.";
+    $("e1").textContent=e.message==="kode"?"Kode absen salah. Hubungi admin.":e.message==="versi"?"Halaman perlu diperbarui. Muat ulang halaman.":"Gagal memuat daftar. Periksa koneksi lalu muat ulang halaman.";
   });
 }
 
@@ -409,53 +420,25 @@ function detect(el){return faceapi.detectAllFaces(el,new faceapi.TinyFaceDetecto
 function dist(a,b){var s=0,i,d;for(i=0;i<128;i++){d=a[i]-b[i];s+=d*d}return Math.sqrt(s)}
 function avg(l){var o=[],i,j,s;for(i=0;i<128;i++){s=0;for(j=0;j<l.length;j++)s+=l[j][i];o.push(s/l.length)}return o}
 function rd(a){return a.map(function(n){return Math.round(n*1e4)/1e4})}
-function refGet(id){
-  return fetch(URL_GS+"?absen=1&kode="+encodeURIComponent(KODE)+"&wajah="+encodeURIComponent(id)).then(function(r){return r.json()}).then(function(d){
-    if(!d.ok)throw new Error(d.error);return d.d||null});
-}
-function faceReset(){faceOk=false;enr=[];lastEnr=0;streak=0}
-function loadRefs(){
-  var jobs=[];
-  P.forEach(function(p){if(p.wajah&&!REF[p.id])jobs.push(refGet(p.id).then(function(d){if(d)REF[p.id]=d}))});
-  return Promise.all(jobs);
-}
-/* cocokkan wajah dengan semua wajah terdaftar (1:N) */
-function ident(d){
-  var b=null,bd=9,sd=9,k,x,near=null;
-  for(k in REF){x=dist(REF[k],d);if(x<bd){sd=bd;bd=x;b=k}else if(x<sd)sd=x}
-  if(b===null)return{p:null,near:null,hit:false,amb:false};
-  P.forEach(function(q){if(q.id===b)near=q});
-  var hit=bd<=FTH,amb=hit&&(sd-bd<0.04);
-  return{p:(hit&&!amb)?near:null,near:near,hit:hit,amb:amb};
-}
+function faceReset(){faceOk=false;enr=[];lastEnr=0;streak=0;cands=null}
 function faceInit(){
   fchip("Memuat pengenalan wajah…","");upd();
-  Promise.all([loadModels(),loadRefs()]).then(function(){
+  loadModels().then(function(){
     if($("s2").hidden)return;refReady=true;faceLoop();
   }).catch(function(){fchip("Pengenalan wajah gagal dimuat. Periksa koneksi lalu muat ulang halaman.","bad")});
 }
+/* Pengenalan wajah dilakukan di server saat foto diambil. Di sini kamera hanya memastikan ada satu wajah. */
 function faceStep(d){
-  var m=ident(d);
   if(mode==="daftar"){
-    if(m.hit){enr=[];faceOk=false;fchip(m.near?"Wajah ini sudah terdaftar atas nama "+m.near.nama:"Wajah ini sudah terdaftar","bad");return}
-    var n=Date.now();
     if(enr.length>=ENR_N){faceOk=true;fchip("Wajah siap didaftarkan. Ambil foto.","ok");return}
     if(enr.length&&dist(avg(enr),d)>FTH){enr=[];faceOk=false;fchip("Wajah berubah, pendaftaran diulang","bad");return}
+    var n=Date.now();
     if(n-lastEnr>600){enr.push(d);lastEnr=n}
     faceOk=enr.length>=ENR_N;
     fchip(faceOk?"Wajah siap didaftarkan. Ambil foto.":"Merekam wajah "+enr.length+"/"+ENR_N+". Lihat lurus ke kamera.",faceOk?"ok":"");
     return;
   }
-  if(m.amb){streak=0;if(cur){cur=null;hero("s2")}faceOk=true;fchip("Wajah mirip beberapa peserta. Nama dikonfirmasi setelah foto.","ok");return}
-  if(m.p){
-    if(cur&&cur.id===m.p.id)streak++;else{cur=m.p;streak=1;hero("s2")}
-    if(streak<2){faceOk=false;fchip("Mengenali wajah…","");return}
-    if(m.p.done){faceOk=false;fchip(m.p.nama+", kamu sudah absen hari ini pukul "+m.p.done,"bad");return}
-    faceOk=true;fchip("Wajah dikenali: "+m.p.nama,"ok");
-  }else{
-    streak=0;faceOk=false;if(cur){cur=null;hero("s2")}
-    fchip(m.amb?"Wajah belum pasti dikenali. Hadap lurus ke kamera.":"Wajah belum terdaftar. Buka menu ☰ lalu pilih Registrasi Wajah.","bad");
-  }
+  faceOk=true;fchip("Wajah terdeteksi. Tekan Ambil Foto.","ok");
 }
 function faceLoop(){
   var id=++loopId;
@@ -472,18 +455,22 @@ function faceLoop(){
     }).catch(function(){setTimeout(tick,800)});
   })();
 }
-/* periksa wajah pada foto final -> kenali peserta (absen) / cek belum terdaftar (registrasi) */
+/* periksa wajah pada foto final -> server mengenali peserta (absen) / memeriksa pendaftaran (registrasi) */
 function faceCheck(c){
   return detect(c).then(function(r){
     if(r.length!==1)return Promise.reject(r.length?"Terdeteksi lebih dari satu wajah. Ulangi foto, hanya wajahmu.":"Wajah tidak terdeteksi di foto. Ulangi dengan wajah terlihat jelas.");
-    var d=Array.from(r[0].descriptor),m=ident(d);
+    var d=Array.from(r[0].descriptor);
     if(mode==="absen"){
-      if(m.amb){cur=null;hero("s2");return rd(d)}
-      if(!m.p)return Promise.reject("Wajah belum terdaftar. Buka menu ☰ lalu pilih Registrasi Wajah.");
-      if(m.p.done)return Promise.reject(m.p.nama+", kamu sudah absen hari ini pukul "+m.p.done+".");
-      cur=m.p;hero("s2");return rd(d);
+      return post({op:"absen.kenali",kode:KODE,wajah:rd(d)}).then(function(res){
+        if(!res||!res.ok)return Promise.reject(errTxt(res));
+        cands=null;
+        if(res.amb){cur=null;cands=res.c||[];hero("s2");return rd(d)}
+        if(!res.p)return Promise.reject("Wajah belum terdaftar. Buka menu ☰ lalu pilih Registrasi Wajah.");
+        if(res.p.done)return Promise.reject(res.p.nama+", kamu sudah absen hari ini pukul "+res.p.done+".");
+        var f=null;P.forEach(function(q){if(q.id===res.p.id)f=q});
+        cur=f||{id:res.p.id,nama:res.p.nama,sekolah:"",done:"",wajah:true};hero("s2");return rd(d);
+      });
     }
-    if(m.hit)return Promise.reject(m.near?"Wajah ini sudah terdaftar atas nama "+m.near.nama+".":"Wajah ini sudah terdaftar.");
     if(enr.length){
       if(dist(avg(enr),d)>FTH)return Promise.reject("Wajah berubah saat perekaman. Ulangi foto.");
       return rd(avg(enr.concat([d])));
@@ -578,8 +565,9 @@ $("fi").onchange=function(){
 };
 $("again").onclick=startCam;
 function startPick(){
-  var h='<option value="">— Pilih nama —</option>';
-  P.forEach(function(p){if(p.wajah&&!p.done)h+='<option value="'+p.id+'">'+esc(p.nama)+(p.sekolah?' · '+esc(p.sekolah):'')+'</option>'});
+  var h='<option value="">— Pilih nama —</option>',okc={};
+  if(cands)cands.forEach(function(c){okc[c.id]=1});
+  P.forEach(function(p){if(p.wajah&&!p.done&&(!cands||okc[p.id]))h+='<option value="'+p.id+'">'+esc(p.nama)+(p.sekolah?' · '+esc(p.sekolah):'')+'</option>'});
   $("rn").innerHTML=h;$("rnl").textContent="Pilih namamu yang benar";$("cfm").hidden=true;$("regsel").hidden=false;pick=true;$("send").disabled=true;
 }
 $("cfy").onclick=function(){$("cfm").hidden=true;$("send").disabled=false;fchip("Nama dikonfirmasi: "+cur.nama,"ok")};
@@ -596,16 +584,15 @@ $("send").onclick=function(){
   if(!tp)return;
   b.disabled=true;b.textContent="Mengirim…";$("e2").textContent="";
   var ll=loc.latitude.toFixed(6)+","+loc.longitude.toFixed(6)+","+Math.round(loc.accuracy);
-  fetch(URL_GS,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({absen:1,kode:KODE,pid:tp.id,img:img,loc:ll,wajah:wj})})
-  .then(function(r){return r.json()}).then(function(d){
+  post({op:"absen.kirim",kode:KODE,pid:tp.id,img:img,loc:ll,wajah:wj},60000).then(function(d){
     if(d.ok){
       cur=tp;tp.done=d.jam;
-      if(mode==="daftar"){tp.wajah=true;REF[tp.id]=wj}
+      if(mode==="daftar")tp.wajah=true;
       $("sth").textContent=d.jam;
       $("okt").textContent=(mode==="daftar"?"Wajah "+tp.nama+" berhasil didaftarkan. ":"")+"Absen masuk tercatat pukul "+d.jam+".";
       show("s3");okAnim();renderSkor(d.skor);return}
-    $("e2").textContent=d.error==="sudah"?"Kamu sudah absen hari ini pukul "+d.jam+".":d.error==="peserta"?"Kamu tidak terdaftar aktif hari ini. Hubungi admin.":d.error==="kode"?"Kode absen salah. Hubungi admin.":d.error==="area"?"Lokasi kamu di luar area bengkel ("+d.jarak+" m). Dekati bengkel lalu coba lagi.":d.error==="cocok"?"Wajah tidak cocok dengan data "+tp.nama+". Ulangi foto atau hubungi admin.":d.error==="wajah"?"Wajah tidak terbaca. Ulangi foto.":"Gagal menyimpan: "+d.error;
-  }).catch(function(){$("e2").textContent="Gagal mengirim. Periksa koneksi lalu coba lagi."})
+    $("e2").textContent=errTxt(d,tp.nama);
+  }).catch(function(e){$("e2").textContent=e&&e.message?e.message:"Gagal mengirim. Periksa koneksi lalu coba lagi."})
   .then(function(){b.disabled=(mode==="daftar"||pick)&&!$("rn").value;b.textContent=mode==="daftar"?"Simpan Registrasi & Absen":"Kirim Absen"});
 };
 

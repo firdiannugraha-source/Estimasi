@@ -64,6 +64,7 @@
 <div id="navScrim" class="nav-scrim"></div>
 <aside id="navDrawer" class="nav-drawer" aria-hidden="true" aria-label="Menu">
   <button id="lgBtn" class="dropdown-item nav-login" type="button"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span id="lgTxt">Login</span></button>
+  <button id="pwBtn" class="dropdown-item hide" type="button"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span>Ganti password</span></button>
   <button id="srcBtn" class="nav-search" type="button" aria-label="Cari kendaraan"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><span>Cari kendaraan</span></button>
   <div class="dropdown-header">Menu</div>
   <button id="th" class="dropdown-item on" type="button"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>Beranda</button>
@@ -188,11 +189,12 @@
 
     <details class="c accent set-sec">
       <summary class="section-title"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Akun Login</summary>
-      <div class="sub" style="margin-top:0">Akun yang boleh membuka Pengaturan dan menghapus data. Daftar akun tersimpan di Google Sheet dengan password yang diacak (hash), dan berlaku di semua perangkat. Akun bawaan "admin" tetap ada sampai password-nya diganti di sini.</div>
+      <div class="sub" style="margin-top:0">Akun login dikelola di server: password disimpan dalam bentuk hash di Sheet "Akun" dan tidak pernah dikirim ke aplikasi. Peran: Admin (semua menu), Service Advisor, Sparepart. Akun dihapus atau password diganti = sesi akun itu langsung berakhir.</div>
       <div id="cfAcc"></div>
       <label>Tambah akun baru</label>
       <input id="cfAu" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Username (3-20 huruf/angka)">
-      <input id="cfAp" type="password" autocomplete="new-password" placeholder="Password (minimal 6 karakter)" style="margin-top:8px">
+      <select id="cfAr" style="margin-top:8px"><option value="admin">Admin (semua menu)</option><option value="sa">Service Advisor</option><option value="sp">Sparepart</option></select>
+      <input id="cfAp" type="password" autocomplete="new-password" placeholder="Password (minimal 8 karakter)" style="margin-top:8px">
       <button class="b" id="cfAadd" type="button" style="margin-top:10px">Tambah akun</button>
     </details>
 
@@ -318,6 +320,17 @@
     <a class="lg-forgot" href="mailto:firdiannugraha@gmail.com?subject=Reset%20Login%20Estimasi%20Part&body=Halo%2C%20saya%20lupa%20username%2Fpassword%20login%20aplikasi%20Estimasi%20Part.%20Mohon%20bantuan.">Lupa username/password?</a>
   </div>
 </div>
+<div id="pwModal" class="lg-modal hide" role="dialog" aria-modal="true" aria-labelledby="pwTtl">
+  <div class="lg-box">
+    <div class="section-title" id="pwTtl"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Ganti password</div>
+    <div class="sub hide" id="pwNote" style="margin-top:0">Akun Anda dipindah ke sistem keamanan baru. Demi keamanan, mohon buat password baru.</div>
+    <label>Password lama</label><input id="pwO" type="password" autocomplete="current-password">
+    <label>Password baru (minimal 8 karakter)</label><input id="pwN" type="password" autocomplete="new-password">
+    <label>Ulangi password baru</label><input id="pwN2" type="password" autocomplete="new-password">
+    <button class="b" id="pwGo" type="button" style="margin-top:14px">Simpan password</button>
+    <button class="b o" id="pwX" type="button" style="margin-top:8px">Nanti saja</button>
+  </div>
+</div>
 <div class="t" id="toast"></div>
 
 <script src="js/core.js"></script>
@@ -339,7 +352,7 @@
 <script src="js/pengaturan.js"></script>
 <script src="js/sync.js"></script>
 <button id="syncInd" class="sync-ind busy" type="button" aria-live="polite" aria-label="Status sinkron, ketuk untuk sinkron sekarang"><i></i><span>Menghubungkan…</span></button>
-<div id="wm" style="position:fixed;left:8px;bottom:4px;font:10px/1 sans-serif;color:rgba(128,128,128,.45);pointer-events:none;z-index:5;user-select:none">v2.2.1 Firdian Nugraha</div>
+<div id="wm" style="position:fixed;left:8px;bottom:4px;font:10px/1 sans-serif;color:rgba(128,128,128,.45);pointer-events:none;z-index:5;user-select:none">v3.0.0 Firdian Nugraha</div>
 <script src="js/init.js"></script>
 </body>
 </html>
