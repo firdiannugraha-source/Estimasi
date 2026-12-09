@@ -130,7 +130,7 @@ function buatPdf(r,mode){
 function unduhPdf(r){
   if(!r)return;
   if(!(window.jspdf&&window.jspdf.jsPDF)){toast("PDF belum tersedia, cek koneksi internet");return}
-  try{buatPdf(r)}catch(e){console.error(e);toast("Gagal membuat PDF")}
+  try{buatPdf(r)}catch(e){toast("Gagal membuat PDF")}
 }
 /* cetak: PC langsung membuka dialog print; HP membuka PDF di tab baru (cetak/bagikan dari sana) */
 function cetakBlob(blob){
@@ -154,6 +154,6 @@ function cetakBlob(blob){
 function cetakPdf(r){
   if(!r)return;
   if(!(window.jspdf&&window.jspdf.jsPDF)){toast("PDF belum tersedia, cek koneksi internet");return}
-  try{buatPdf(r,"print")}catch(e){console.error(e);toast("Gagal membuat PDF")}
+  try{buatPdf(r,"print")}catch(e){toast("Gagal membuat PDF")}
 }
 

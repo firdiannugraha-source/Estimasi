@@ -93,5 +93,5 @@ function openFromLink(e){e.preventDefault();openRole("m")}
 $("heroLink").onclick=openFromLink;
 $("brandHome").onclick=function(e){e.preventDefault();goHome()};
 setRoleUI("h");
-function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function num(v){return parseInt(String(v||"").replace(/\D/g,""))||0}

@@ -352,7 +352,7 @@ function pkProof(r){
 /* upload foto ke Google Drive lewat Apps Script; foto di Drive dihapus otomatis setelah 2 hari oleh trigger di script */
 function pkUp(r,img){
   var p=pkItem(r.pkl);if(!r||!SHEET_ON||!navigator.onLine)return;
-  fetch(OPL_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:OPL_TOKEN,pklFoto:1,id:r.id,tgl:r.tgl,nama:p?p.nama:"",img:img})})
+  fetchT(OPL_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:OPL_TOKEN,pklFoto:1,id:r.id,tgl:r.tgl,nama:p?p.nama:"",img:img})})
    .then(function(x){return x.json()}).then(function(res){if(res&&res.ok){r.fq="";r.furl=res.url||"";pkSv();if(!$("vpkl").classList.contains("hide"))pkRender()}}).catch(function(){});
 }
 function pkUpRetry(){PKL.abs.forEach(function(r){if(r.fq&&r.ft&&Date.now()-r.ft<1728e5)pkGet(r.id+":in").then(function(img){if(img)pkUp(r,img)}).catch(function(){})})}
@@ -506,48 +506,6 @@ function pkBackfill(){
   pkSv(true);toast("Absensi otomatis terisi");
   if(!$("vpkl").classList.contains("hide"))pkRender();
 }
-/* ---- Alpa otomatis: sampai jam 16:00 belum absen (tidak ada status Hadir/Izin/Sakit) = Alpa. Berlaku mulai PK_ALPA_START, Senin-Sabtu ---- */
-var PK_ALPA_JAM="16:00",PK_ALPA_START="2026-12-01",PK_ALPA_KET="Tidak absen sampai jam 16:00 (otomatis)";
-function pkAlpaDates(p,today,now){
-  var out=[],a=p.mulai>PK_ALPA_START?p.mulai:PK_ALPA_START,e=p.selesai<today?p.selesai:today;
-  if(!p.mulai||a>e)return out;
-  var d=pkYD(a),end=pkYD(e);
-  for(;d<=end;d.setDate(d.getDate()+1)){
-    if(d.getDay()===0)continue;
-    var tg=tYMD(d);
-    if(tg===today&&now<PK_ALPA_JAM)continue;     /* hari ini baru dihitung setelah jam 16:00 */
-    out.push(tg);
-  }
-  return out;
-}
-/* apply=false: hanya hitung yang kurang; apply=true: isi sebagai Alpa. Id tetap (al+id+tanggal) supaya tidak dobel antar perangkat */
-function pkAlpaScan(apply){
-  var today=tYMD(new Date()),now=pkNow(),n=0;
-  PKL.list.forEach(function(p){
-    if(p.status!=="acc"||p.done)return;
-    pkAlpaDates(p,today,now).forEach(function(tg){
-      var r=pkRec(p.id,tg);
-      if(r&&(r.st||pkJam(r)))return;
-      n++;if(!apply)return;
-      if(!r){r={id:"al"+p.id+"_"+tg.replace(/-/g,""),pkl:p.id,tgl:tg};PKL.abs.push(r)}
-      r.st="A";r.in="";r.out="";r.lin="";r.ket=PK_ALPA_KET;r.auto=1;
-    });
-  });
-  return n;
-}
-function pkAutoAlpa(){
-  if(!pkAlpaScan(true))return;
-  pkSv(true);
-  if($("vpkl")&&!$("vpkl").classList.contains("hide"))pkRender();
-}
-/* cek tiap menit (dan saat aplikasi dibuka): kalau ada yang kurang, sinkron dulu agar absen dari perangkat lain ikut terambil sebelum diisi Alpa */
-function pkAlpaTick(){
-  if(document.hidden||typeof perm!=="function"||!perm("pkl"))return;
-  if(!pkAlpaScan(false))return;
-  if(!SHEET_ON)pkAutoAlpa();else pkSync();
-}
-setInterval(pkAlpaTick,60000);
-document.addEventListener("visibilitychange",function(){if(!document.hidden)setTimeout(pkAlpaTick,1500)});
 function pkDetCard(pid,bln){
   var p=pid?pkItem(pid):null;if(!p)return"";
   var today=tYMD(new Date()),y=+bln.slice(0,4),mo=+bln.slice(5,7),n=new Date(y,mo,0).getDate();
@@ -617,7 +575,7 @@ function pkTabAbs(m){
   var tg=pkS.tglA,act=pkActiveOn(tg);
   var h='<div class="c accent"><div class="section-title">'+ic("check")+' Absensi PKL</div>'
    +'<label>Tanggal</label><input id="pkAbsTgl" type="date" value="'+esc(tg)+'">'
-   +'<div class="sub" style="margin:8px 0 0">'+(tg===today?'Hari ini':esc(fmtD(tg)))+' \u00b7 '+act.length+' peserta PKL aktif. Perubahan tersimpan otomatis. Peserta yang belum absen sampai jam 16:00 otomatis dianggap Alpa. Absen selfie dilakukan peserta lewat halaman absen mereka; foto disimpan di Google Drive dan dihapus otomatis setelah 2 hari.</div></div>';
+   +'<div class="sub" style="margin:8px 0 0">'+(tg===today?'Hari ini':esc(fmtD(tg)))+' \u00b7 '+act.length+' peserta PKL aktif. Perubahan tersimpan otomatis. Absen selfie dilakukan peserta lewat halaman absen mereka; foto disimpan di Google Drive dan dihapus otomatis setelah 2 hari.</div></div>';
   if(!act.length)h+='<div class="c accent"><div class="sub" style="margin:0">Tidak ada peserta PKL yang aktif di tanggal ini.</div></div>';
   act.forEach(function(p){
     var r=pkRec(p.id,tg)||{},chips=["H","I","S","A"].map(function(k){
@@ -658,7 +616,7 @@ function pkTabAbs(m){
   function save(pid,fn,rid){
     var r=pkRec(pid,tg);
     if(!r){r={id:rid||pkId(),pkl:pid,tgl:tg,st:"",in:"",out:""};PKL.abs.push(r)}
-    fn(r);delete r.auto;
+    fn(r);
     if(!r.st&&!r.in){PKL.abs=PKL.abs.filter(function(x){return x!==r});pkTomb("abs:"+r.id)}
     pkSv();toast("Absensi tersimpan");pkRender();
   }
@@ -755,7 +713,7 @@ function pkInd(){
   el.textContent=t;
 }
 function pkPull(){
-  return fetch(OPL_URL+"?pkl=1&token="+encodeURIComponent(OPL_TOKEN)).then(function(r){return r.json()}).then(function(d){
+  return fetchT(OPL_URL+"?pkl=1&token="+encodeURIComponent(OPL_TOKEN)).then(function(r){return r.json()}).then(function(d){
     if(!d||!d.ok)throw new Error(d&&d.error||"?");
     var first=!PKL.synced,changed=false;
     (d.rows||[]).forEach(function(rr){
@@ -796,18 +754,17 @@ function pkPush(){
   Object.keys(PKL.del).forEach(function(k){delSent[k]=PKL.del[k];rows.push({key:k,u:PKL.del[k],del:1,json:""})});
   if(!rows.length)return Promise.resolve();
   pkSv(true);
-  return fetch(OPL_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:OPL_TOKEN,pkl:1,rows:rows})}).then(function(r){return r.json()}).then(function(res){
+  return fetchT(OPL_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:OPL_TOKEN,pkl:1,rows:rows})}).then(function(r){return r.json()}).then(function(res){
     if(!res||!res.ok)throw new Error(res&&res.error||"?");
     d.forEach(function(x){PKL.syn[x.key]=x.j});
     Object.keys(delSent).forEach(function(k){if(PKL.del[k]===delSent[k])delete PKL.del[k]});
     pkSv(true);
   });
 }
-function pkAlpaGate(){if(typeof perm==="function"&&perm("pkl"))pkAutoAlpa()}
 function pkSync(){
   if(!SHEET_ON||pkBusy||!navigator.onLine){pkInd();return}
   pkBusy=true;pkErr=false;pkInd();
-  pkPull().then(pkBackfill).then(pkAlpaGate).then(pkPush).then(function(){pkLast=Date.now()}).catch(function(e){pkErr=true;try{console.error(e)}catch(x){}}).then(function(){
+  pkPull().then(pkBackfill).then(pkPush).then(function(){pkLast=Date.now()}).catch(function(e){pkErr=true;}).then(function(){
     pkBusy=false;pkInd();
     if(!pkErr&&(pkDirty().length||Object.keys(PKL.del).length))pkSyncSoon();
   });

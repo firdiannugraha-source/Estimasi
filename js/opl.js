@@ -282,7 +282,7 @@ function oplTabBulanan(m){
   $("oBIns").onchange=function(){oplS.pdfIns=this.checked};
   $("oBPdf").onclick=function(){
     try{oplDl(oplPdfReport(bln,$("oBAkt").checked,$("oBIns").checked),"laporan-opl-"+bln+".pdf");toast("PDF diunduh")}
-    catch(e){try{console.error(e)}catch(x){}toast("Gagal membuat PDF")}
+    catch(e){toast("Gagal membuat PDF")}
   };
   $("oBCsv").onclick=function(){
     var rs=[["OPL","Stok awal","Masuk","Terjual","Stok akhir","Stock aktual terakhir","Tanggal aktual","Insentif (Rp)"]];
@@ -506,7 +506,7 @@ function oplInd(){
   el.textContent=t;
 }
 function oplPull(){
-  return fetch(OPL_URL+"?opl=1&token="+encodeURIComponent(OPL_TOKEN)).then(function(r){return r.json()}).then(function(d){
+  return fetchT(OPL_URL+"?opl=1&token="+encodeURIComponent(OPL_TOKEN)).then(function(r){return r.json()}).then(function(d){
     if(!d||!d.ok)throw new Error(d&&d.error||"?");
     var first=!OPL.synced,changed=false;
     (d.rows||[]).forEach(function(rr){
@@ -542,7 +542,7 @@ function oplPush(){
   Object.keys(OPL.del).forEach(function(k){delSent[k]=OPL.del[k];rows.push({key:k,u:OPL.del[k],del:1,json:"",opl:""})});
   if(!rows.length)return Promise.resolve();
   oplSv(true);
-  return fetch(OPL_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:OPL_TOKEN,opl:1,rows:rows})}).then(function(r){return r.json()}).then(function(res){
+  return fetchT(OPL_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:OPL_TOKEN,opl:1,rows:rows})}).then(function(r){return r.json()}).then(function(res){
     if(!res||!res.ok)throw new Error(res&&res.error||"?");
     d.forEach(function(x){OPL.syn[x.key]=x.j});
     Object.keys(delSent).forEach(function(k){if(OPL.del[k]===delSent[k])delete OPL.del[k]});
@@ -552,7 +552,7 @@ function oplPush(){
 function oplSync(){
   if(!SHEET_ON||oplBusy||!navigator.onLine){oplInd();return}
   oplBusy=true;oplErr=false;oplInd();
-  oplPull().then(oplPush).then(function(){oplLast=Date.now()}).catch(function(e){oplErr=true;try{console.error(e)}catch(x){}}).then(function(){
+  oplPull().then(oplPush).then(function(){oplLast=Date.now()}).catch(function(e){oplErr=true;}).then(function(){
     oplBusy=false;oplInd();
     if(!oplErr&&(oplDirty().length||Object.keys(OPL.del).length))oplSyncSoon();
   });

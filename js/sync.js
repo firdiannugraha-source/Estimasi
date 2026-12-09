@@ -63,7 +63,7 @@
     if (!rows.length && !dels.length) return;
     var sent = rows.map(function(r){ return [r.id, JSON.stringify(r)]; });
     busy = true; gen++; updInd();
-    fetch(URL_GS, {
+    fetchT(URL_GS, {
       method: "POST",
       headers: {"Content-Type": "text/plain;charset=utf-8"},
       body: JSON.stringify(dels.length ? {token: TOKEN, rows: rows, del: dels} : {token: TOKEN, rows: rows})
@@ -86,8 +86,7 @@
       if (dirty().length || (DEL.length && !delBlocked)) push();
     }).catch(function(err){
       busy = false; lastErr = true; updInd();
-      console.error("push gagal:", err);
-      toast("Gagal kirim: " + (err && err.message ? err.message : err));
+      toast("Gagal kirim: " + errMsg(err));
     });
   }
 
@@ -146,7 +145,7 @@
     if (pulling || busy) return;
     var g0 = gen;
     pulling = true; updInd();
-    fetch(URL_GS + "?token=" + encodeURIComponent(TOKEN)).then(function(r){ return r.json(); }).then(function(d){
+    fetchT(URL_GS + "?token=" + encodeURIComponent(TOKEN)).then(function(r){ return r.json(); }).then(function(d){
       pulling = false;
       if (!d.ok) throw new Error("ditolak");
       if (g0 !== gen || busy) { updInd(); return; }   // ada simpan/kirim saat menunggu: data dari Sheet sudah basi, abaikan
@@ -220,7 +219,7 @@
     test: function(cb){
       if (!SHEET_ON) { cb(false, "Mode beta: Google Sheet dimatikan, tidak ada koneksi yang diuji."); return; }
       var t0 = Date.now();
-      fetch(URL_GS + "?token=" + encodeURIComponent(TOKEN)).then(function(r){ return r.json(); }).then(function(d){
+      fetchT(URL_GS + "?token=" + encodeURIComponent(TOKEN)).then(function(r){ return r.json(); }).then(function(d){
         var ms = Date.now() - t0;
         if (!d || !d.ok) { cb(false, "Server terjangkau (" + ms + " md) tetapi permintaan ditolak" + (d && d.error ? ": " + d.error : ". Cek TOKEN di web dan di Code.gs.")); return; }
         var n = (d.rows || []).filter(function(r){ return !(r && (r.mp || r.cfg || r.acc)); }).length;

@@ -33,9 +33,9 @@ function dbRender(){
   for(var i=1;i<=maxN;i++)h+='<th>Saran '+i+'</th>';
   h+=(canDel()?'<th class="del-c">Hapus</th>':'')+'</tr></thead><tbody>';
   shown.forEach(function(x){
-    h+='<tr><td class="nw">'+esc(fmtD(x.r.tgl))+'</td><td>'+esc(x.r.mek||"-")+'</td><td class="nw"><b>'+esc(x.r.nopol)+'</b></td><td>'+esc(x.r.tipe||"-")+'</td><td class="nw"><button type="button" class="pdf-btn" data-pdf="'+x.r.id+'" aria-label="Unduh PDF">'+ic("dl")+'</button></td>';
+    h+='<tr><td class="nw">'+esc(fmtD(x.r.tgl))+'</td><td>'+esc(x.r.mek||"-")+'</td><td class="nw"><b>'+esc(x.r.nopol)+'</b></td><td>'+esc(x.r.tipe||"-")+'</td><td class="nw"><button type="button" class="pdf-btn" data-pdf="'+esc(x.r.id)+'" aria-label="Unduh PDF">'+ic("dl")+'</button></td>';
     for(var j=0;j<maxN;j++)h+='<td>'+(x.names[j]!==undefined?esc(x.names[j]):"")+'</td>';
-    if(canDel())h+='<td class="del-c nw"><button type="button" class="del-btn" data-del="'+x.r.id+'" aria-label="Hapus permanen" title="Hapus permanen">'+ic("trash")+'</button></td>';
+    if(canDel())h+='<td class="del-c nw"><button type="button" class="del-btn" data-del="'+esc(x.r.id)+'" aria-label="Hapus permanen" title="Hapus permanen">'+ic("trash")+'</button></td>';
     h+='</tr>';
   });
   body.innerHTML=h+'</tbody></table></div>';

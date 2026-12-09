@@ -83,8 +83,8 @@ function mpRow(m){
 function stRender(){
   ldMp();var box=$("stList");box.innerHTML="";
   MP.forEach(function(m){box.appendChild(mpRow(m))});
-  try{cfRender()}catch(e){console.error(e)}
-  try{oplSetRender()}catch(e){console.error(e)}
+  try{cfRender()}catch(e){}
+  try{oplSetRender()}catch(e){}
 }
 $("stAdd").onclick=function(){
   var r=mpRow({n:"",p:"Mekanik",hp:""});$("stList").appendChild(r);
