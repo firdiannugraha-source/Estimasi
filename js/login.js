@@ -1,6 +1,6 @@
 /* Login (diverifikasi di server), sesi, hak akses menu, versi aplikasi (APP_VER), SHEET_ON */
 /* NAIKKAN VERSI SETIAP ADA EDIT: kecil=patch (x.x.+1), fitur=minor (x.+1.0), besar=major (+1.0.0) */
-var APP_VER="3.1.3";
+var APP_VER="3.2.0";
 /* SHEET_ON=true = terhubung Google Sheet (data estimasi & akun). Untuk uji coba tanpa Sheet, ubah ke false. */
 var SHEET_ON=true;
 function hasOwn(o,k){return Object.prototype.hasOwnProperty.call(o,k)}
@@ -36,6 +36,7 @@ function lgApply(){
   $("lgBtn").classList.toggle("hide",inn);$("lgOutBtn").classList.toggle("hide",!inn);
   $("lgOutTxt").textContent=inn?"Keluar ("+(ADM||USR)+")":"Keluar";
   myAccShow();
+  if(window.renderHomeDash)renderHomeDash();
   [["vm","m"],["vf","fu"],["vdb","db"],["vlp","lp"],["vopl","opl"],["vpkl","pkl"],["vst","st"]].forEach(function(v){if(!$(v[0]).classList.contains("hide")&&!perm(v[1]))goHome()});
   if(!$("vs").classList.contains("hide")&&!perm(role))goHome();
   if(!$("vdb").classList.contains("hide"))dbRender();

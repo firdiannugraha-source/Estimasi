@@ -64,6 +64,7 @@ function animScroll(target){
   function st(t){if(t0===null)t0=t;var to=dest(),p=Math.min((t-t0)/D,1),e=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;window.scrollTo(0,from+(to-from)*e);if(p<1)requestAnimationFrame(st);else setTimeout(function(){window.scrollTo(0,dest())},60)}
   requestAnimationFrame(st);
 }
+function isMobileUI(){return !!(window.matchMedia&&window.matchMedia("(max-width:767px)").matches)}
 function setRoleUI(r){
   [["th","h"],["tm","m"],["ts","sp"],["ta","sa"],["tf","fu"],["tdb","db"],["tlp","lp"],["topl","opl"],["tpkl","pkl"],["tst","st"]].forEach(function(p){$(p[0]).classList.toggle("on",p[1]===r)});
   $("roleTitle").innerHTML={h:"",m:ic("wrench")+"Mekanik",sp:ic("box")+"Sparepart",sa:ic("user")+"Service Advisor",fu:ic("phone")+"Follow Up",db:ic("db")+"Database",lp:ic("clip")+"Laporan",opl:ic("box")+"Laporan Penjualan OPL",pkl:ic("user")+"PKL",st:ic("gear")+"Pengaturan"}[r];
@@ -74,9 +75,15 @@ function openRole(r){
   setRoleUI(r);
   var v=$(r==="m"?"vm":r==="fu"?"vf":r==="db"?"vdb":r==="lp"?"vlp":r==="opl"?"vopl":r==="pkl"?"vpkl":r==="st"?"vst":"vs");v.classList.remove("view-in");void v.offsetWidth;v.classList.add("view-in");
   panelOpen=true;$("panel").classList.add("open");
-  animScroll(function(){return $("panel").getBoundingClientRect().top+window.pageYOffset});
+  if(typeof syncMobileUI==="function")syncMobileUI(r);
+  if(isMobileUI())window.scrollTo(0,0);   /* HP: panel menggantikan beranda */
+  else animScroll(function(){return $("panel").getBoundingClientRect().top+window.pageYOffset});
 }
-function goHome(){panelOpen=false;$("panel").classList.remove("open");setRoleUI("h");animScroll(0)}
+function goHome(){
+  panelOpen=false;$("panel").classList.remove("open");setRoleUI("h");
+  if(typeof syncMobileUI==="function")syncMobileUI("h");
+  if(isMobileUI())window.scrollTo(0,0);else animScroll(0);
+}
 
 $("th").onclick=goHome;
 $("home").onclick=goHome;
