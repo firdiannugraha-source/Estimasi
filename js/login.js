@@ -1,6 +1,6 @@
 /* Login (diverifikasi di server), sesi, hak akses menu, versi aplikasi (APP_VER), SHEET_ON */
 /* NAIKKAN VERSI SETIAP ADA EDIT: kecil=patch (x.x.+1), fitur=minor (x.+1.0), besar=major (+1.0.0) */
-var APP_VER="3.1.1";
+var APP_VER="3.1.2";
 /* SHEET_ON=true = terhubung Google Sheet (data estimasi & akun). Untuk uji coba tanpa Sheet, ubah ke false. */
 var SHEET_ON=true;
 function hasOwn(o,k){return Object.prototype.hasOwnProperty.call(o,k)}
@@ -23,7 +23,7 @@ function sesExpired(){sesClear();lgApply();toast("Sesi berakhir, silakan login l
 function perm(r){
   if(r==="h")return true;
   if(ADM)return true;
-  if(USR){if(r==="st"||r==="lp")return false;if(USR_ROLE==="sp"&&(r==="fu"||r==="opl"||r==="pkl"))return false;return true}   /* Sparepart: tanpa Follow Up, Laporan OPL, dan PKL */
+  if(USR){if(r==="st"||r==="lp"||r==="opl"||r==="pkl")return false;if(USR_ROLE==="sp"&&r==="fu")return false;return true}   /* SA & Sparepart: tanpa Pengaturan, Laporan, OPL, PKL. Sparepart juga tanpa Follow Up */
   return r==="m";   /* tanpa login: hanya Mekanik */
 }
 function canDel(){return !!(ADM||USR)}
