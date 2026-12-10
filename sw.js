@@ -42,9 +42,9 @@ var SHELL=[
   "img/hero-6.jpg",
   "img/hero-7.jpg",
   "img/logo.png",
-  "img/icon-192.png",
-  "img/icon-512.png",
-  "img/icon-maskable-512.png"
+  "icon-192.png",
+  "icon-512.png",
+  "icon-maskable-512.png"
 ];
 var CDN=["https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"];
 
