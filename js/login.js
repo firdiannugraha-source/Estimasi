@@ -1,6 +1,6 @@
 /* Login (diverifikasi di server), sesi, hak akses menu, versi aplikasi (APP_VER), SHEET_ON */
 /* NAIKKAN VERSI SETIAP ADA EDIT: kecil=patch (x.x.+1), fitur=minor (x.+1.0), besar=major (+1.0.0) */
-var APP_VER="3.1.2";
+var APP_VER="3.1.3";
 /* SHEET_ON=true = terhubung Google Sheet (data estimasi & akun). Untuk uji coba tanpa Sheet, ubah ke false. */
 var SHEET_ON=true;
 function hasOwn(o,k){return Object.prototype.hasOwnProperty.call(o,k)}
@@ -32,8 +32,10 @@ function lgApply(){
   [["tm","m"],["ts","sp"],["ta","sa"],["tf","fu"],["tdb","db"],["tlp","lp"],["topl","opl"],["tpkl","pkl"],["tst","st"]].forEach(function(p){$(p[0]).classList.toggle("hide",!perm(p[1]))});
   $("srcBtn").classList.toggle("hide",!(ADM||USR));
   if(!(ADM||USR)&&!$("srcSheet").classList.contains("hide"))srcClose();
-  $("lgTxt").textContent=(ADM||USR)?"Keluar ("+(ADM||USR)+")":"Login";
-  $("pwBtn").classList.toggle("hide",!(ADM||USR));
+  var inn=!!(ADM||USR);
+  $("lgBtn").classList.toggle("hide",inn);$("lgOutBtn").classList.toggle("hide",!inn);
+  $("lgOutTxt").textContent=inn?"Keluar ("+(ADM||USR)+")":"Keluar";
+  myAccShow();
   [["vm","m"],["vf","fu"],["vdb","db"],["vlp","lp"],["vopl","opl"],["vpkl","pkl"],["vst","st"]].forEach(function(v){if(!$(v[0]).classList.contains("hide")&&!perm(v[1]))goHome()});
   if(!$("vs").classList.contains("hide")&&!perm(role))goHome();
   if(!$("vdb").classList.contains("hide"))dbRender();
@@ -59,13 +61,14 @@ function lgSubmit(){
       if(window.syncNow)syncNow();
       if(USR_ROLE)openRole(USR_ROLE);
       if(d.ganti)setTimeout(function(){pwOpen(true)},500);
-      else if(d.r==="admin"&&!d.em)setTimeout(function(){toast("Atur email pemulihan di menu Ganti password agar bisa reset password sendiri")},1500);
+      else if(d.r==="admin"&&!d.em)setTimeout(function(){toast("Atur email pemulihan di Pengaturan > Akun Login agar bisa reset password sendiri")},1500);
     }else{toast(lgErr(d));$("lgP").value="";$("lgP").focus()}
   }).catch(function(e){toast("Tidak bisa terhubung ke server ("+errMsg(e)+")")})
   .then(function(){lgBusy=false;b.disabled=false;b.textContent=tx});
 }
 function lgOut(){sesClear();lgApply();toast("Anda sudah keluar")}
-$("lgBtn").onclick=function(){if(ADM||USR)lgOut();else lgOpen()};
+$("lgBtn").onclick=lgOpen;
+$("lgOutBtn").onclick=lgOut;
 $("lgGo").onclick=lgSubmit;$("lgX").onclick=lgClose;
 $("lgModal").addEventListener("click",function(e){if(e.target===this)lgClose()});
 ["lgU","lgP"].forEach(function(id){$(id).addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();lgSubmit()}})});
@@ -94,7 +97,8 @@ function pwSubmit(){
   }).catch(function(e){toast("Tidak bisa terhubung ke server ("+errMsg(e)+")")})
   .then(function(){pwBusy=false;b.disabled=false;b.textContent=tx});
 }
-function emShow(){$("emNow").textContent=EM_MASK?"Email pemulihan saat ini: "+EM_MASK:"Belum ada email pemulihan. Tanpa email, password hanya bisa direset oleh admin lain atau pemilik script."}
+function myAccShow(){var b=$("myAccInfo");if(b)b.textContent=SES.s?"Login sebagai "+SES.u+" ("+SES.r+"). Email pemulihan: "+(EM_MASK||"belum diatur")+".":""}
+function emShow(){myAccShow();$("emNow").textContent=EM_MASK?"Email pemulihan saat ini: "+EM_MASK:"Belum ada email pemulihan. Tanpa email, password hanya bisa direset oleh admin lain atau pemilik script."}
 var emBusy=false;
 function emSubmit(){
   if(emBusy)return;
@@ -109,7 +113,7 @@ function emSubmit(){
   .then(function(){emBusy=false;b.disabled=false;b.textContent=tx});
 }
 $("emGo").onclick=emSubmit;
-$("pwBtn").onclick=function(){pwOpen(false)};
+$("pwOpenBtn").onclick=function(){pwOpen(false)};
 $("pwGo").onclick=pwSubmit;$("pwX").onclick=pwClose;
 $("pwModal").addEventListener("click",function(e){if(e.target===this)pwClose()});
 ["pwO","pwN","pwN2"].forEach(function(id){$(id).addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();pwSubmit()}})});

@@ -165,6 +165,7 @@ function accMsg(d){
 }
 function accLoad(){
   var box=$("cfAcc");if(!box)return;
+  myAccShow();
   if(!ADM){box.innerHTML="";return}
   box.innerHTML='<div class="sub" style="margin:0">Memuat daftar akun…</div>';
   gsCall({op:"acc.list"}).then(function(d){
