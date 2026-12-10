@@ -90,7 +90,7 @@
   }
 
   function rerender(){
-    if (!panelOpen) { if (window.renderHomeDash) renderHomeDash(); return; }   // di beranda HP: segarkan kartu ringkasan
+    if (!panelOpen) return;
     if (!$("vf").classList.contains("hide")) fuRender();
     else if (!$("vdb").classList.contains("hide")) dbRender();
     else if (!$("vlp").classList.contains("hide")) lpRender();
