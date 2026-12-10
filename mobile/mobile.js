@@ -50,7 +50,7 @@
 
   /* Menu Lainnya: ikon-ikon menu yang sama dengan sidebar (sidebar tidak dipakai di HP). Hanya menu yang boleh diakses akun aktif. */
   var HOME_MENU = [["tm","m"],["ts","sp"],["ta","sa"],["tf","fu"],["tdb","db"],["tlp","lp"],["topl","opl"],["tpkl","pkl"],["tst","st"]];
-  var MENU_FIRST = ["tdb","topl","tpkl"];   // menu yang tampil di beranda: Database, Laporan Penjualan OPL, PKL; "Selengkapnya" membuka semuanya
+  var MENU_FIRST = ["tf","topl","tpkl"];   // menu yang tampil di beranda: Follow Up, Laporan Penjualan OPL, PKL; "Selengkapnya" membuka semuanya
   var menuAll = false;
   $("menuMore").onclick = function(){ menuAll = !menuAll; renderHomeMenu(); };
   function renderHomeMenu(){
