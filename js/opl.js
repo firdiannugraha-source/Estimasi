@@ -505,7 +505,7 @@ function oplInd(){
   el.textContent=t;
 }
 function oplPull(){
-  if(!SES.s)return Promise.resolve();   /* sinkron OPL hanya untuk yang sudah login */
+  if(!SES.s||!perm("opl"))return Promise.resolve();   /* sinkron OPL hanya untuk yang login dan berhak */
   return gsCall({op:"opl.get",v:oplVer}).then(function(d){
     if(!d||!d.ok)throw new Error(d&&d.error||"?");
     if(d.same)return;
@@ -542,7 +542,7 @@ function oplPush(){
   var d=oplDirty(),now=Date.now(),rows=[],delSent={};
   d.forEach(function(x){x.r.u=Math.max(now,(x.r.u||0)+1);rows.push({key:x.key,u:x.r.u,json:x.j,opl:x.t==="cat"?x.r.n:oplCatNameOf(x.r.cat)})});
   Object.keys(OPL.del).forEach(function(k){delSent[k]=OPL.del[k];rows.push({key:k,u:OPL.del[k],del:1,json:"",opl:""})});
-if(!rows.length||!SES.s)return Promise.resolve();
+if(!rows.length||!SES.s||!perm("opl"))return Promise.resolve();
   oplSv(true);
   return gsCall({op:"opl.put",rows:rows}).then(function(res){
     if(!res||!res.ok)throw new Error(res&&res.error||"?");

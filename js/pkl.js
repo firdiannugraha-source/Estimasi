@@ -352,7 +352,7 @@ function pkProof(r){
 /* upload foto ke Google Drive lewat Apps Script; foto di Drive dihapus otomatis setelah 2 hari oleh trigger di script */
 function pkUp(r,img){
   var p=pkItem(r.pkl);if(!r||!SHEET_ON||!navigator.onLine)return;
-  if(!SES.s)return;
+  if(!SES.s||!perm("pkl"))return;
   gsCall({op:"pkl.foto",id:r.id,tgl:r.tgl,nama:p?p.nama:"",img:img},60000)
    .then(function(res){if(res&&res.ok){r.fq="";r.furl=res.url||"";pkSv();if(!$("vpkl").classList.contains("hide"))pkRender()}}).catch(function(){});
 }
@@ -720,7 +720,7 @@ function pkInd(){
 }
 var pkVer="",PK_FOTO={};
 function pkPull(){
-  if(!SES.s)return Promise.resolve();   /* sinkron PKL hanya untuk yang sudah login */
+  if(!SES.s||!perm("pkl"))return Promise.resolve();   /* sinkron PKL hanya untuk yang login dan berhak */
   return gsCall({op:"pkl.get",v:pkVer}).then(function(d){
     if(!d||!d.ok)throw new Error(d&&d.error||"?");
     if(d.same)return;
@@ -762,7 +762,7 @@ function pkPush(){
     rows.push(row);
   });
   Object.keys(PKL.del).forEach(function(k){delSent[k]=PKL.del[k];rows.push({key:k,u:PKL.del[k],del:1,json:""})});
-if(!rows.length||!SES.s)return Promise.resolve();
+if(!rows.length||!SES.s||!perm("pkl"))return Promise.resolve();
   pkSv(true);
   return gsCall({op:"pkl.put",rows:rows}).then(function(res){
     if(!res||!res.ok)throw new Error(res&&res.error||"?");
