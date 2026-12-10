@@ -50,16 +50,21 @@
 
   /* Menu Lainnya: ikon-ikon menu yang sama dengan sidebar (sidebar tidak dipakai di HP). Hanya menu yang boleh diakses akun aktif. */
   var HOME_MENU = [["tm","m"],["ts","sp"],["ta","sa"],["tf","fu"],["tdb","db"],["tlp","lp"],["topl","opl"],["tpkl","pkl"],["tst","st"]];
+  var MENU_FIRST = ["tdb","topl","tpkl"];   // menu yang tampil di beranda: Database, Laporan Penjualan OPL, PKL; "Selengkapnya" membuka semuanya
+  var menuAll = false;
+  $("menuMore").onclick = function(){ menuAll = !menuAll; renderHomeMenu(); };
   function renderHomeMenu(){
-    var h = "";
-    HOME_MENU.forEach(function(m){
-      var b = $(m[0]);
-      if (!b || b.classList.contains("hide")) return;
-      var use = b.querySelector("use"), href = use ? use.getAttribute("href") : "";
-      h += '<button type="button" class="menu-tile" data-r="'+m[1]+'"><span class="menu-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="'+href+'"/></svg></span><span class="menu-lb">'+esc(b.textContent.trim())+'</span></button>';
-    });
-    $("homeMenu").innerHTML = h;
-    $("secMore").hidden = !h;
+    var avail = HOME_MENU.filter(function(m){ var b = $(m[0]); return b && !b.classList.contains("hide"); });
+    var first = MENU_FIRST.map(function(id){ return avail.filter(function(m){ return m[0] === id; })[0]; }).filter(Boolean);
+    if (!first.length) first = avail.slice(0, 3);        // akun yang tidak punya ketiga menu itu (mis. belum login)
+    var list = menuAll ? first.concat(avail.filter(function(m){ return first.indexOf(m) < 0; })) : first;
+    $("homeMenu").innerHTML = list.map(function(m){
+      var b = $(m[0]), use = b.querySelector("use"), href = use ? use.getAttribute("href") : "";
+      return '<button type="button" class="menu-tile" data-r="'+m[1]+'"><span class="menu-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="'+href+'"/></svg></span><span class="menu-lb">'+esc(b.textContent.trim())+'</span></button>';
+    }).join("");
+    $("secMore").hidden = !list.length;
+    $("menuMore").hidden = avail.length <= first.length;
+    $("menuMore").textContent = menuAll ? "Ringkas \u2039" : "Selengkapnya \u203a";
     Array.prototype.forEach.call($("homeMenu").querySelectorAll(".menu-tile"), function(t){ t.onclick = function(){ openRole(t.getAttribute("data-r")); }; });
   }
 
