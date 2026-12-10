@@ -13,7 +13,6 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="css/style.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -318,7 +317,7 @@
     <label>Password</label><input id="lgP" type="password" autocomplete="current-password" placeholder="Password">
     <button class="b" id="lgGo" type="button" style="margin-top:14px">Masuk</button>
     <button class="b o" id="lgX" type="button" style="margin-top:8px">Batal</button>
-    <a class="lg-forgot" href="mailto:firdiannugraha@gmail.com?subject=Reset%20Login%20Estimasi%20Part&body=Halo%2C%20saya%20lupa%20username%2Fpassword%20login%20aplikasi%20Estimasi%20Part.%20Mohon%20bantuan.">Lupa username/password?</a>
+    <a class="lg-forgot" id="lgForgot" href="#">Lupa password?</a>
   </div>
 </div>
 <div id="pwModal" class="lg-modal hide" role="dialog" aria-modal="true" aria-labelledby="pwTtl">
@@ -329,7 +328,32 @@
     <label>Password baru (minimal 8 karakter)</label><input id="pwN" type="password" autocomplete="new-password">
     <label>Ulangi password baru</label><input id="pwN2" type="password" autocomplete="new-password">
     <button class="b" id="pwGo" type="button" style="margin-top:14px">Simpan password</button>
-    <button class="b o" id="pwX" type="button" style="margin-top:8px">Nanti saja</button>
+    <button class="b o" id="pwX" type="button" style="margin-top:8px">Tutup</button>
+    <hr style="border:0;border-top:1px solid var(--ln);margin:18px 0 14px">
+    <div class="section-title" style="font-size:14px">Email pemulihan</div>
+    <div class="sub" id="emNow" style="margin-top:0"></div>
+    <label>Email (untuk kode lupa password)</label><input id="pwE" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="nama@gmail.com">
+    <label>Password saat ini (konfirmasi)</label><input id="pwEp" type="password" autocomplete="current-password">
+    <button class="b o" id="emGo" type="button" style="margin-top:12px">Simpan email</button>
+  </div>
+</div>
+<div id="rsModal" class="lg-modal hide" role="dialog" aria-modal="true" aria-labelledby="rsTtl">
+  <div class="lg-box">
+    <div class="section-title" id="rsTtl"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>Lupa password</div>
+    <div id="rsS1">
+      <div class="sub" style="margin-top:0">Masukkan username. Kode 6 digit dikirim ke email pemulihan akun itu.</div>
+      <label>Username</label><input id="rsU" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Username">
+      <button class="b" id="rsSend" type="button" style="margin-top:14px">Kirim kode</button>
+    </div>
+    <div id="rsS2" class="hide">
+      <div class="sub" style="margin-top:0">Jika akun punya email pemulihan, kode sudah dikirim dan berlaku 10 menit. Cek juga folder Spam.</div>
+      <label>Kode 6 digit</label><input id="rsC" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+      <label>Password baru (minimal 8 karakter)</label><input id="rsN" type="password" autocomplete="new-password">
+      <label>Ulangi password baru</label><input id="rsN2" type="password" autocomplete="new-password">
+      <button class="b" id="rsGo" type="button" style="margin-top:14px">Ganti password</button>
+      <button class="b o" id="rsAgain" type="button" style="margin-top:8px">Minta kode baru</button>
+    </div>
+    <button class="b o" id="rsX" type="button" style="margin-top:8px">Batal</button>
   </div>
 </div>
 <div class="t" id="toast"></div>
@@ -353,7 +377,7 @@
 <script src="js/pengaturan.js"></script>
 <script src="js/sync.js"></script>
 <button id="syncInd" class="sync-ind busy" type="button" aria-live="polite" aria-label="Status sinkron, ketuk untuk sinkron sekarang"><i></i><span>Menghubungkan…</span></button>
-<div id="wm" style="position:fixed;left:8px;bottom:4px;font:10px/1 sans-serif;color:rgba(128,128,128,.45);pointer-events:none;z-index:5;user-select:none">v3.0.0 Firdian Nugraha</div>
+<div id="wm" style="position:fixed;left:8px;bottom:4px;font:10px/1 sans-serif;color:rgba(128,128,128,.45);pointer-events:none;z-index:5;user-select:none">v3.1.1 Firdian Nugraha</div>
 <script src="js/init.js"></script>
 </body>
 </html>
