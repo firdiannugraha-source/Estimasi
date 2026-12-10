@@ -12,7 +12,6 @@
 <meta name="description" content="Estimasi part, follow up, dan laporan penjualan OPL Daihatsu Astrido Rejeki Cirebon">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/mobile.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body>
@@ -41,18 +40,7 @@
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
 <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
 </defs></svg>
-<header class="app-header m-ui" id="appHeader" hidden>
-  <div class="app-header-left">
-    <a href="#" class="app-logo-wrap" id="brandHomeTop" aria-label="Astrido Rejeki Daihatsu"><img src="img/logo.png" alt=""></a>
-    <div class="app-title-wrap"><div class="app-page-title" id="appPageTitle">Beranda</div><div class="app-page-sub">Astrido Rejeki Daihatsu</div></div>
-  </div>
-  <div class="app-header-actions">
-    <button id="srcBtnTop" class="icon-circle-btn" type="button" aria-label="Cari kendaraan"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
-    <button id="themeBtnTop" class="icon-circle-btn" type="button" aria-label="Ganti tema gelap atau terang"><svg class="ic" id="themeIcon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
-    <button id="menuBtnTop" class="icon-circle-btn" type="button" aria-label="Buka menu"><span class="hamburger-icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
-  </div>
-</header>
-<div class="hero-banner mhome">
+<div class="hero-banner">
   <div class="brand-header-overlay">
     <div class="menu-container">
       <button id="menuBtn" class="menu-btn" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="navDrawer">
@@ -73,20 +61,6 @@
   </div>
 </div>
 
-<section class="dash-section mhome m-ui" id="secKpi" hidden>
-  <div class="dash-sec-head"><span>Ringkasan Estimasi</span><button type="button" class="dash-pill dash-login-pill" id="qLogin"><span id="qLoginTxt">Login Akun</span></button></div>
-  <div class="kpi-grid" id="kpiGrid">
-    <div class="kpi-card" id="kpiCardTotal"><div class="kpi-label">Total Estimasi</div><div class="kpi-val" id="kpiTotal">0</div><div class="kpi-sub" id="kpiMonth">Bulan ini: 0</div></div>
-    <div class="kpi-card" id="kpiCardWait"><div class="kpi-label">Proses Sparepart</div><div class="kpi-val text-amber" id="kpiWait">0</div><div class="kpi-sub">Menunggu harga part</div></div>
-    <div class="kpi-card" id="kpiCardSa"><div class="kpi-label">Siap Service Advisor</div><div class="kpi-val text-blue" id="kpiSa">0</div><div class="kpi-sub">Sudah ada harga</div></div>
-    <div class="kpi-card" id="kpiCardVal"><div class="kpi-label">Estimasi Bulan Ini</div><div class="kpi-val text-green" id="kpiVal">Rp 0</div><div class="kpi-sub">Akumulasi nilai part</div></div>
-  </div>
-  <div class="recent-empty" id="dashAnon" hidden>Login untuk melihat ringkasan dan daftar estimasi. Mekanik bisa langsung membuat estimasi lewat tombol <b>+</b> di tengah bawah.</div>
-</section>
-<section class="dash-section mhome m-ui" id="secRecent" hidden>
-  <div class="dash-sec-head"><span>Estimasi Terbaru</span><button type="button" class="dash-link-btn" id="dashSeeAll">Lihat Database ›</button></div>
-  <div class="recent-list" id="homeRecent"></div>
-</section>
 <div id="navScrim" class="nav-scrim"></div>
 <aside id="navDrawer" class="nav-drawer" aria-hidden="true" aria-label="Menu">
   <button id="lgBtn" class="dropdown-item nav-login" type="button"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span id="lgTxt">Login</span></button>
@@ -407,15 +381,7 @@
 <script src="js/pengaturan.js"></script>
 <script src="js/sync.js"></script>
 <button id="syncInd" class="sync-ind busy" type="button" aria-live="polite" aria-label="Status sinkron, ketuk untuk sinkron sekarang"><i></i><span>Menghubungkan…</span></button>
-<div id="wm" style="position:fixed;left:8px;bottom:4px;font:10px/1 sans-serif;color:rgba(128,128,128,.45);pointer-events:none;z-index:5;user-select:none">v3.2.0 Firdian Nugraha</div>
-<nav class="bottom-nav m-ui" id="bottomNav" aria-label="Navigasi utama" hidden>
-  <button type="button" class="bn-item on" id="bn-h" aria-label="Beranda"><svg class="ic" viewBox="0 0 24 24"><use href="#i-home"/></svg><span>Beranda</span></button>
-  <button type="button" class="bn-item" id="bn-sp" aria-label="Sparepart"><svg class="ic" viewBox="0 0 24 24"><use href="#i-box"/></svg><span>Sparepart</span></button>
-  <button type="button" class="bn-add" id="bn-add" aria-label="Buat estimasi (Mekanik)" title="Buat estimasi baru"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button type="button" class="bn-item" id="bn-sa" aria-label="Service Advisor"><svg class="ic" viewBox="0 0 24 24"><use href="#i-user"/></svg><span>SA</span></button>
-  <button type="button" class="bn-item" id="bn-db" aria-label="Database"><svg class="ic" viewBox="0 0 24 24"><use href="#i-db"/></svg><span>Database</span></button>
-</nav>
-<script src="js/mobile.js"></script>
+<div id="wm" style="position:fixed;left:8px;bottom:4px;font:10px/1 sans-serif;color:rgba(128,128,128,.45);pointer-events:none;z-index:5;user-select:none">v3.1.3 Firdian Nugraha</div>
 <script src="js/init.js"></script>
 </body>
 </html>

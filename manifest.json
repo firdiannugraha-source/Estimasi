@@ -3,7 +3,7 @@
   "short_name": "Estimasi Part",
   "description": "Estimasi part, follow up, dan laporan penjualan OPL Daihatsu Astrido Rejeki",
   "lang": "id",
-  "start_url": "./",
+  "start_url": "mobile.html?mobile",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
