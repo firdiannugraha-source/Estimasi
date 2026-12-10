@@ -1,12 +1,13 @@
 /* Service worker Estimasi Part - Astrido Rejeki Daihatsu
    Strategi: jaringan dulu (supaya perubahan dari GitHub langsung terpakai), cache sebagai cadangan saat offline.
    Panggilan ke Google Apps Script tidak pernah dicache. */
-var CACHE="estimasi-part-v3.1.3";
+var CACHE="estimasi-part-v3.2.0";
 var SHELL=[
   "./",
   "index.html",
   "manifest.json",
   "css/style.css",
+  "css/mobile.css",
   "js/core.js",
   "js/database.js",
   "js/followup.js",
@@ -24,6 +25,7 @@ var SHELL=[
   "js/pkl.js",
   "js/sparepart-sa.js",
   "js/sync.js",
+  "js/mobile.js",
   "js/tanggal.js",
   "js/ui.js",
   "img/apple-touch-icon.png",
