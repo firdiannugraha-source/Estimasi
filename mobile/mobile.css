@@ -75,7 +75,6 @@
     font-size: 12px !important; margin: 0 0 10px !important;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
-  .hero-banner.mhome .hero-link { padding: 6px 12px !important; font-size: 12px !important; border-radius: 999px !important; }
   .hero-banner.mhome .hero-footer { padding: 8px 14px !important; }
   .hero-banner.mhome .hero-subtext { font-size: 10px !important; }
 
@@ -111,6 +110,7 @@
   .prog-msg { margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--ac-blue); }
   .prog-msg.wait { color: #f59e0b; }
   .prog-msg.ok { color: #22c55e; }
+  .hero-banner.mhome .hero-link { display: none !important; }   /* tulisan "Buat Estimasi Sekarang" disembunyikan (elemennya tetap ada karena dipakai ui.js) */
   .menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .menu-tile { background: var(--card); border: 1px solid var(--ln); border-radius: 16px; padding: 14px 6px 12px; cursor: pointer; color: var(--tx); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; min-height: 92px; transition: transform .15s ease; }
   .menu-tile:active { transform: scale(0.96); }

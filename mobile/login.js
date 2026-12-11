@@ -1,6 +1,6 @@
 /* Login (diverifikasi di server), sesi, hak akses menu, versi aplikasi (APP_VER), SHEET_ON */
 /* NAIKKAN VERSI SETIAP ADA EDIT: kecil=patch (x.x.+1), fitur=minor (x.+1.0), besar=major (+1.0.0) */
-var APP_VER="3.2.0";
+var APP_VER="3.2.1";
 /* SHEET_ON=true = terhubung Google Sheet (data estimasi & akun). Untuk uji coba tanpa Sheet, ubah ke false. */
 var SHEET_ON=true;
 function hasOwn(o,k){return Object.prototype.hasOwnProperty.call(o,k)}

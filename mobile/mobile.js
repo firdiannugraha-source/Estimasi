@@ -62,7 +62,7 @@
       var b = $(m[0]), use = b.querySelector("use"), href = use ? use.getAttribute("href") : "";
       return '<button type="button" class="menu-tile" data-r="'+m[1]+'"><span class="menu-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="'+href+'"/></svg></span><span class="menu-lb">'+esc(b.textContent.trim())+'</span></button>';
     }).join("");
-    $("secMore").hidden = !list.length;
+    $("secMore").hidden = !list.length || !(ADM || USR);   // belum login: Menu Lainnya tidak ditampilkan
     $("menuMore").hidden = avail.length <= first.length;
     $("menuMore").textContent = menuAll ? "Ringkas \u2039" : "Selengkapnya \u203a";
     Array.prototype.forEach.call($("homeMenu").querySelectorAll(".menu-tile"), function(t){ t.onclick = function(){ openRole(t.getAttribute("data-r")); }; });
@@ -73,9 +73,14 @@
   try { var c0 = JSON.parse(localStorage.getItem(MYS) || "{}"); PST = c0.st || {}; PP = c0.p || {}; } catch(e){}
   function mine(){ try { return JSON.parse(localStorage.getItem(MYK) || "[]"); } catch(e){ return []; } }
   function mineSave(a){ try { localStorage.setItem(MYK, JSON.stringify(a.slice(0, 5))); } catch(e){} }
-  var _svM = sv;
+  var _svM = sv, lastSent = 0;
   sv = function(){                                      // catat estimasi baru yang dibuat saat belum login
     _svM.apply(this, arguments);
+    var lr = (DB.rows || []).slice(-1)[0];               // setelah menekan Kirim di form Mekanik -> kembali ke Beranda
+    if (lr && Math.abs(Date.now() - Number(lr.id)) < 3000 && Number(lr.id) !== lastSent && !$("vm").classList.contains("hide")) {
+      lastSent = Number(lr.id);
+      setTimeout(function(){ goHome(); }, 700);
+    }
     if (ADM || USR) return;
     var m = mine(), rows = DB.rows || [], ch = false;
     rows.slice(-3).forEach(function(r){
