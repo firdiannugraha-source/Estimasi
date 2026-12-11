@@ -1,7 +1,7 @@
 /* Service worker Estimasi Part - Astrido Rejeki Daihatsu
-   Strategi: jaringan dulu (supaya perubahan dari GitHub langsung terpakai), cache sebagai cadangan saat offline.
+   Strategi: jaringan dulu dan selalu cek ke server (tanpa cache HTTP 10 menit GitHub Pages) supaya perubahan langsung terpakai; cache hanya cadangan saat offline.
    Panggilan ke Google Apps Script tidak pernah dicache. */
-var CACHE="estimasi-part-v3.2.0";
+var CACHE="estimasi-part-v3.2.1";
 var SHELL=[
   "./",
   "index.html",
@@ -68,7 +68,7 @@ self.addEventListener("fetch",function(e){
   var sameOrigin=u.origin===location.origin, isCdn=CDN.indexOf(req.url)>=0;
   if(!sameOrigin&&!isCdn)return;
   e.respondWith(
-    fetch(req).then(function(res){
+    fetch(req,{cache:"no-cache"}).then(function(res){
       if(res&&(res.ok||res.type==="opaque")){var cp=res.clone();caches.open(CACHE).then(function(c){c.put(req,cp)})}
       return res;
     }).catch(function(){
