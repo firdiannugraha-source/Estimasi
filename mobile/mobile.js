@@ -142,7 +142,14 @@
   }, 3000);
   document.addEventListener("visibilitychange", function(){ if (!document.hidden) { renderProg(); checkProg(3000); } });
 
+  /* tombol menu yang butuh login: dinonaktifkan (tidak bisa dipencet) selama akun tidak punya akses */
+  function lockMenus(){
+    ["sp","sa","db"].forEach(function(r){ $("bn-"+r).disabled = !perm(r); });
+    $("srcBtnTop").disabled = !(ADM||USR);
+  }
+
   window.renderHomeDash = function(){
+    lockMenus();
     var logged = !!(ADM||USR);
     $("qLoginTxt").textContent = logged ? (SES.u || "Aktif") + " · Keluar" : "Login Akun";
     $("kpiGrid").hidden = !logged;

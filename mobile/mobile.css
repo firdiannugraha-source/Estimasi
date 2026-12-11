@@ -146,3 +146,9 @@
   .sync-ind { bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important; }
   #wm { bottom: calc(70px + env(safe-area-inset-bottom, 0px)) !important; }
 }
+
+/* menu terkunci (belum login): ikon digelapkan dan tidak bisa dipencet */
+.bn-item:disabled { color: #334155; cursor: default; }
+.icon-circle-btn:disabled { color: #475569; cursor: default; }
+.icon-circle-btn:disabled:active { transform: none; }
+[data-theme="light"] .bn-item:disabled, [data-theme="light"] .icon-circle-btn:disabled { color: #cbd5e1; }
