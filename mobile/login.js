@@ -7,17 +7,17 @@ function hasOwn(o,k){return Object.prototype.hasOwnProperty.call(o,k)}
 var ADM="";        /* admin yang sedang login (semua menu + Pengaturan) */
 var USR="";        /* akun peran (SA / Sparepart) yang sedang login */
 var USR_ROLE="";   /* "sa" atau "sp" */
-/* Sesi disimpan di sessionStorage (hilang saat tab ditutup). Hak akses SEBENARNYA dicek di server pada setiap permintaan. */
+/* Sesi disimpan di localStorage (tetap login setelah browser/aplikasi ditutup, sampai kedaluwarsa dari server atau tekan Keluar). Hak akses SEBENARNYA dicek di server pada setiap permintaan. */
 function sesSet(x){
   SES={u:x.u,r:x.r,s:x.s,e:x.e};
   ADM=x.r==="admin"?x.u:"";USR=(x.r==="sa"||x.r==="sp")?x.u:"";USR_ROLE=USR?x.r:"";
-  try{sessionStorage.setItem("ses",JSON.stringify(SES))}catch(e){}
+  try{localStorage.setItem("ses",JSON.stringify(SES))}catch(e){}
 }
 function sesClear(){
   SES={u:"",r:"",s:"",e:0};ADM="";USR="";USR_ROLE="";
-  try{["ses","admu","usr"].forEach(function(k){sessionStorage.removeItem(k)})}catch(e){}
+  try{["ses","admu","usr"].forEach(function(k){localStorage.removeItem(k);sessionStorage.removeItem(k)})}catch(e){}
 }
-try{var _s=JSON.parse(sessionStorage.getItem("ses")||"null");if(_s&&_s.s&&_s.e>Date.now()&&/^(admin|sa|sp)$/.test(_s.r))sesSet(_s);else sessionStorage.removeItem("ses")}catch(e){}
+try{var _s=JSON.parse(localStorage.getItem("ses")||sessionStorage.getItem("ses")||"null");if(_s&&_s.s&&_s.e>Date.now()&&/^(admin|sa|sp)$/.test(_s.r))sesSet(_s);else{localStorage.removeItem("ses");sessionStorage.removeItem("ses")}}catch(e){}
 function sesExpired(){sesClear();lgApply();toast("Sesi berakhir, silakan login lagi")}
 /* Hak akses menu: m=Mekanik, sp=Sparepart, sa=Service Advisor, fu=Follow Up, db=Database, lp=Laporan, opl=Laporan Penjualan OPL (wajib login), st=Pengaturan */
 function perm(r){
