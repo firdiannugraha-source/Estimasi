@@ -69,9 +69,15 @@
   }
 
   /* ---- Belum login: progres estimasi yang dikirim dari HP ini (hanya tahap 0/1/2 dari server, tanpa data estimasi) ---- */
-  var MYK = "myEst", MYS = "myEstSt", PST = {}, PP = {}, pChk = 0, pBusy = false, PERR = "";
+  var MYK = "myEst", MYS = "myEstSt", PST = {}, PP = {}, pChk = 0, pBusy = false, PERR = "", shownN = 0;
   try { var c0 = JSON.parse(localStorage.getItem(MYS) || "{}"); PST = c0.st || {}; PP = c0.p || {}; } catch(e){}
-  function mine(){ try { return JSON.parse(localStorage.getItem(MYK) || "[]"); } catch(e){ return []; } }
+  function saveSt(){ try { localStorage.setItem(MYS, JSON.stringify({st: PST, p: PP})); } catch(e){} }
+  function mine(){                                       // hanya estimasi hari ini: yang kemarin hilang otomatis tiap pukul 00.00
+    var a; try { a = JSON.parse(localStorage.getItem(MYK) || "[]"); } catch(e){ a = []; }
+    var today = tYMD(new Date()), keep = a.filter(function(x){ return tYMD(new Date(Number(x.id))) === today; });
+    if (keep.length !== a.length) { mineSave(keep); a.forEach(function(x){ if (keep.indexOf(x) < 0) { delete PST[x.id]; delete PP[x.id]; } }); saveSt(); }
+    return keep;
+  }
   function mineSave(a){ try { localStorage.setItem(MYK, JSON.stringify(a.slice(0, 5))); } catch(e){} }
   var _svM = sv, lastSent = 0;
   sv = function(){                                      // catat estimasi baru yang dibuat saat belum login
@@ -92,6 +98,7 @@
   var PMSG = [["Menunggu harga sparepart", "wait"], ["Harga sudah diisi, menunggu konfirmasi SA", ""], ["Sudah dikonfirmasi SA", "ok"]];
   function renderProg(){
     var m = mine(), box = $("myProg");
+    shownN = m.length;
     if (ADM || USR) { box.hidden = true; return; }
     box.hidden = !m.length; $("dashAnon").hidden = !!m.length;
     $("kpiTitle").textContent = m.length ? "Progres Estimasi Saya" : "Ringkasan Estimasi";
@@ -112,13 +119,20 @@
       pBusy = false;
       if (!d || !d.ok) { PERR = (d && d.error === "sesi") ? "server belum diperbarui" : String((d && d.error) || "tanpa jawaban"); renderProg(); return; }
       PERR = "";
-      (d.rows || []).forEach(function(r){ PST[r.id] = r.st; if (r.p) PP[r.id] = r.p; });
-      try { localStorage.setItem(MYS, JSON.stringify({st: PST, p: PP})); } catch(e){}
+      var gone = [];
+      (d.rows || []).forEach(function(r){
+        // pernah ada di server lalu hilang = dihapus admin; tidak pernah muncul lebih dari 30 menit = dianggap tidak ada lagi
+        if (r.st === -1 && (PST[r.id] >= 0 || Date.now() - Number(r.id) > 1800000)) gone.push(String(r.id));
+        else { PST[r.id] = r.st; if (r.p) PP[r.id] = r.p; }
+      });
+      if (gone.length) { mineSave(mine().filter(function(x){ return gone.indexOf(String(x.id)) < 0; })); gone.forEach(function(id){ delete PST[id]; delete PP[id]; }); }
+      saveSt();
       renderProg();
     }).catch(function(e){ pBusy = false; PERR = (e && e.name === "AbortError") ? "waktu habis" : "tidak ada koneksi"; renderProg(); });
   }
   /* otomatis memperbarui tanpa refresh: cek tiap 6 dtk selagi estimasi belum sampai server, tiap 20 dtk selagi belum dikonfirmasi SA, lalu berhenti */
   setInterval(function(){
+    if (!(ADM || USR) && mine().length !== shownN) renderProg();    // pergantian hari (00.00) langsung menghapus kartu
     if (document.hidden || ADM || USR) return;
     var m = mine(); if (!m.length) return;
     var unsent = m.some(function(x){ return PST[x.id] === undefined || PST[x.id] === -1; });
@@ -126,7 +140,7 @@
     if (!open) return;
     checkProg(unsent ? 6000 : 20000);
   }, 3000);
-  document.addEventListener("visibilitychange", function(){ if (!document.hidden) checkProg(3000); });
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden) { renderProg(); checkProg(3000); } });
 
   window.renderHomeDash = function(){
     var logged = !!(ADM||USR);
