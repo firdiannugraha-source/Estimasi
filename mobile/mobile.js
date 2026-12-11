@@ -69,7 +69,8 @@
   }
 
   /* ---- Belum login: progres estimasi yang dikirim dari HP ini (hanya tahap 0/1/2 dari server, tanpa data estimasi) ---- */
-  var MYK = "myEst", PST = {}, pChk = 0;
+  var MYK = "myEst", MYS = "myEstSt", PST = {}, PP = {}, pChk = 0, pBusy = false, PERR = "";
+  try { var c0 = JSON.parse(localStorage.getItem(MYS) || "{}"); PST = c0.st || {}; PP = c0.p || {}; } catch(e){}
   function mine(){ try { return JSON.parse(localStorage.getItem(MYK) || "[]"); } catch(e){ return []; } }
   function mineSave(a){ try { localStorage.setItem(MYK, JSON.stringify(a.slice(0, 5))); } catch(e){} }
   var _svM = sv;
@@ -90,24 +91,37 @@
     box.hidden = !m.length; $("dashAnon").hidden = !!m.length;
     $("kpiTitle").textContent = m.length ? "Progres Estimasi Saya" : "Ringkasan Estimasi";
     box.innerHTML = m.map(function(x){
-      var st = PST[x.id] === undefined ? -1 : PST[x.id];
+      var st = PST[x.id] === undefined ? -2 : PST[x.id];
       var d = [0,1,2].map(function(i){ return '<span class="prog-dot'+(st >= i ? ' on' : '')+'"></span>'+(i < 2 ? '<span class="prog-line'+(st > i ? ' on' : '')+'"></span>' : ''); }).join("");
-      var msg = st < 0 ? ["Belum terkirim ke server, menunggu koneksi", "wait"] : PMSG[st];
-      return '<div class="prog-card"><div class="prog-top">'+esc(x.np||"-")+(x.tp ? ' · '+esc(x.tp) : '')+'</div><div class="prog-steps">'+d+'</div><div class="prog-lbls">'+PSTEP.map(function(t){ return '<span>'+t+'</span>'; }).join("")+'</div><div class="prog-msg '+msg[1]+'">'+msg[0]+'</div></div>';
+      var pt = "";
+      if (st === 2 && PP[x.id]) pt = '<div class="prog-parts"><div class="prog-pt">Part yang diganti</div>' + (PP[x.id].length ? PP[x.id].map(function(n){ return '<span class="prog-chip">'+esc(n)+'</span>'; }).join("") : '<span class="prog-none">Tidak ada part yang diganti</span>') + '</div>';
+      var msg = st >= 0 ? PMSG[st] : st === -1 ? ["Belum diterima server (estimasi belum sampai)", "wait"] : PERR ? ["Status belum bisa dicek (" + esc(PERR) + ")", "wait"] : ["Memeriksa status…", ""];
+      return '<div class="prog-card"><div class="prog-top">'+esc(x.np||"-")+(x.tp ? ' · '+esc(x.tp) : '')+'</div><div class="prog-steps">'+d+'</div><div class="prog-lbls">'+PSTEP.map(function(t){ return '<span>'+t+'</span>'; }).join("")+'</div><div class="prog-msg '+msg[1]+'">'+msg[0]+'</div>'+pt+'</div>';
     }).join("");
   }
-  function checkProg(){
+  function checkProg(gap){
     var m = mine();
-    if (!m.length || (ADM || USR) || Date.now() - pChk < 20000 || !navigator.onLine) return;
-    pChk = Date.now();
+    if (!m.length || (ADM || USR) || pBusy || !navigator.onLine || Date.now() - pChk < (gap || 0)) return;
+    pChk = Date.now(); pBusy = true;
     gsCall({op: "est.status", ids: m.map(function(x){ return x.id; })}, 15000).then(function(d){
-      if (!d || !d.ok) return;
-      (d.rows || []).forEach(function(r){ PST[r.id] = r.st; });
+      pBusy = false;
+      if (!d || !d.ok) { PERR = (d && d.error === "sesi") ? "server belum diperbarui" : String((d && d.error) || "tanpa jawaban"); renderProg(); return; }
+      PERR = "";
+      (d.rows || []).forEach(function(r){ PST[r.id] = r.st; if (r.p) PP[r.id] = r.p; });
+      try { localStorage.setItem(MYS, JSON.stringify({st: PST, p: PP})); } catch(e){}
       renderProg();
-    }).catch(function(){});
+    }).catch(function(e){ pBusy = false; PERR = (e && e.name === "AbortError") ? "waktu habis" : "tidak ada koneksi"; renderProg(); });
   }
-  setInterval(function(){ if (!document.hidden && !(ADM || USR)) checkProg(); }, 60000);
-  document.addEventListener("visibilitychange", function(){ if (!document.hidden) checkProg(); });
+  /* otomatis memperbarui tanpa refresh: cek tiap 6 dtk selagi estimasi belum sampai server, tiap 20 dtk selagi belum dikonfirmasi SA, lalu berhenti */
+  setInterval(function(){
+    if (document.hidden || ADM || USR) return;
+    var m = mine(); if (!m.length) return;
+    var unsent = m.some(function(x){ return PST[x.id] === undefined || PST[x.id] === -1; });
+    var open = m.some(function(x){ return PST[x.id] === undefined || PST[x.id] < 2; });
+    if (!open) return;
+    checkProg(unsent ? 6000 : 20000);
+  }, 3000);
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden) checkProg(3000); });
 
   window.renderHomeDash = function(){
     var logged = !!(ADM||USR);
@@ -115,7 +129,7 @@
     $("kpiGrid").hidden = !logged;
     $("kpiTitle").textContent = (!logged && mine().length) ? "Progres Estimasi Saya" : "Ringkasan Estimasi";
     renderHomeMenu();
-    if (!logged) { renderProg(); checkProg(); return; }
+    if (!logged) { renderProg(); checkProg(8000); return; }
     $("dashAnon").hidden = true; $("myProg").hidden = true;
 
     var rows = (typeof DB!=="undefined" && DB.rows) ? DB.rows : [];
