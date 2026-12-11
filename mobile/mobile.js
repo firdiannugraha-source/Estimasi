@@ -181,6 +181,70 @@
     [["bn-h","h"],["bn-sp","sp"],["bn-add","m"],["bn-sa","sa"],["bn-db","db"]].forEach(function(p){ $(p[0]).classList.toggle("on", p[1]===r); });
     if (home) renderHomeDash();
   };
+  /* ---- Popup setelah simpan (HP): Sparepart -> cetak PDF; SA -> hubungi mekanik, cetak, unduh. Setelah itu kembali ke daftar tab pertama ---- */
+  var dm = document.createElement("div");
+  dm.id = "doneModal"; dm.className = "lg-modal hide"; dm.setAttribute("role", "dialog"); dm.setAttribute("aria-modal", "true");
+  document.body.appendChild(dm);
+
+  function doneBack() {
+    dm.classList.add("hide"); dm.innerHTML = "";
+    $("f0").click();        // tab "Belum diisi" (Sparepart) / "Siap dikonfirmasi" (SA)
+    $("back").click();      // tutup jendela pengisian, tampilkan daftar
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+  function doneBtn(label, icon, cls, fn) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = cls; b.style.marginTop = "8px";
+    b.innerHTML = (icon ? ic(icon) : "") + label;
+    if (icon) b.style.cssText += ";display:flex;align-items:center;justify-content:center;gap:8px";
+    b.onclick = fn; return b;
+  }
+  function doneModal(kind, r) {
+    var sa = kind === "sa", box = document.createElement("div");
+    box.className = "lg-box";
+    var t = document.createElement("div"); t.className = "section-title";
+    t.textContent = sa ? "Konfirmasi tersimpan" : "Harga tersimpan"; box.appendChild(t);
+    var sub = document.createElement("div"); sub.className = "sub"; sub.style.marginTop = "0";
+    sub.textContent = ((r.tipe || "") + " " + (r.nopol || "")).trim() + (sa ? ". Pilih tindakan berikutnya." : ". Cetak PDF estimasi sekarang?");
+    box.appendChild(sub);
+    if (sa) {
+      var lb = document.createElement("div"); lb.className = "sub"; lb.textContent = "Kirim hasil konfirmasi ke mekanik via WhatsApp";
+      box.appendChild(lb);
+      var names = String(r.mek || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+      if (!names.length) { var e = document.createElement("div"); e.className = "sub"; e.textContent = "Mekanik tidak tercatat."; box.appendChild(e); }
+      names.forEach(function (n) {
+        var num = waNum(hpOf(n)), el;
+        if (num) {
+          el = document.createElement("a"); el.href = "https://wa.me/" + num + "?text=" + encodeURIComponent(hmMsg(n, r));
+          el.target = "_blank"; el.rel = "noopener";
+        } else {
+          el = document.createElement("button"); el.type = "button";
+          el.onclick = function () { toast("Nomor " + cap1(n) + " belum diisi di Pengaturan > Man Power"); };
+        }
+        el.className = "b"; el.style.cssText = "margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;box-sizing:border-box";
+        el.innerHTML = ic("chat") + "Hubungi " + esc(cap1(n));
+        box.appendChild(el);
+      });
+      box.appendChild(doneBtn("Cetak PDF", "print", "b o", function () { cetakPdf(r); }));
+      box.appendChild(doneBtn("Unduh PDF", "dl", "b o", function () { unduhPdf(r); }));
+      box.appendChild(doneBtn("Selesai", "", "b", doneBack));
+    } else {
+      box.appendChild(doneBtn("Cetak PDF", "print", "b", function () { cetakPdf(r); doneBack(); }));
+      box.appendChild(doneBtn("Tutup", "", "b o", doneBack));
+    }
+    dm.innerHTML = ""; dm.appendChild(box); dm.classList.remove("hide");
+  }
+  dm.addEventListener("click", function (e) { if (e.target === dm) doneBack(); });   // ketuk di luar popup = tutup
+
+  var _svh = $("svh").onclick;
+  $("svh").onclick = function () {
+    if (!MQ.matches) return _svh.apply(this, arguments);
+    var saved = false, sv0 = sv;
+    sv = function () { saved = true; return sv0.apply(this, arguments); };   // sv hanya terpanggil bila validasi lolos dan data tersimpan
+    try { _svh.apply(this, arguments); } finally { sv = sv0; }
+    if (saved && cur) doneModal(role === "sa" ? "sa" : "sp", DB.rows.filter(function (x) { return x.id === cur.id; })[0] || cur);
+  };
+
   renderHomeDash();
   syncMobileUI("h");
 })();
