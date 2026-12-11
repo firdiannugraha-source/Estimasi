@@ -201,9 +201,13 @@
   }
   function doneModal(kind, r) {
     var sa = kind === "sa", box = document.createElement("div");
-    box.className = "lg-box";
+    box.className = "lg-box"; box.style.position = "relative";
+    var x = document.createElement("button");   // tutup (X) di pojok kanan atas
+    x.type = "button"; x.className = "pdf-btn"; x.setAttribute("aria-label", "Tutup"); x.innerHTML = ic("x");
+    x.style.cssText = "position:absolute;top:10px;right:10px;width:34px;height:34px";
+    x.onclick = doneBack; box.appendChild(x);
     var t = document.createElement("div"); t.className = "section-title";
-    t.textContent = sa ? "Konfirmasi tersimpan" : "Harga tersimpan"; box.appendChild(t);
+    t.style.paddingRight = "40px"; t.textContent = sa ? "Konfirmasi tersimpan" : "Harga tersimpan"; box.appendChild(t);
     var sub = document.createElement("div"); sub.className = "sub"; sub.style.marginTop = "0";
     sub.textContent = ((r.tipe || "") + " " + (r.nopol || "")).trim() + (sa ? ". Pilih tindakan berikutnya." : ". Cetak PDF estimasi sekarang?");
     box.appendChild(sub);
@@ -227,10 +231,8 @@
       });
       box.appendChild(doneBtn("Cetak PDF", "print", "b o", function () { cetakPdf(r); }));
       box.appendChild(doneBtn("Unduh PDF", "dl", "b o", function () { unduhPdf(r); }));
-      box.appendChild(doneBtn("Selesai", "", "b", doneBack));
     } else {
       box.appendChild(doneBtn("Cetak PDF", "print", "b", function () { cetakPdf(r); doneBack(); }));
-      box.appendChild(doneBtn("Tutup", "", "b o", doneBack));
     }
     dm.innerHTML = ""; dm.appendChild(box); dm.classList.remove("hide");
   }
