@@ -11,6 +11,53 @@ capsInput($("nopol"));capsInput($("tipe2"));digitsInput($("hp"));digitsInput($("
 $("tipe").onchange=function(){var o=$("tipe").value==="LAINNYA";$("tipe2").classList.toggle("hide",!o);if(o)$("tipe2").focus()};
 function salah(el,msg){toast(msg);if(el)el.focus()}
 
+/* Isi otomatis No. HP, tipe, dan tahun bila nopol sudah ada di database.
+   Hasil isian otomatis tetap bisa diedit; kolom yang sudah diedit tidak ditimpa lagi. */
+var veh={key:"",auto:{},dirty:{}};
+function vehNorm(t){return String(t||"").toUpperCase().replace(/[^A-Z0-9]/g,"")}
+function vehCari(key){
+  var hit=null;
+  (DB.rows||[]).forEach(function(r){
+    if(vehNorm(r.nopol)!==key)return;
+    if(!r.hp&&!r.tipe&&!r.thn)return;
+    if(!hit||Number(r.id)>=Number(hit.id))hit=r;
+  });
+  return hit;
+}
+function vehTipeVal(){return $("tipe").value==="LAINNYA"?$("tipe2").value.trim().toUpperCase():$("tipe").value}
+function vehSetTipe(v){
+  var sel=$("tipe"),t2=$("tipe2");
+  sel.value=v;
+  if(v&&sel.value===v){t2.value="";t2.classList.add("hide")}
+  else if(v){sel.value="LAINNYA";t2.value=v;t2.classList.remove("hide")}
+  else{sel.value="";t2.value="";t2.classList.add("hide")}
+}
+function vehReset(){veh={key:"",auto:{},dirty:{}}}
+function vehIsi(){
+  var key=vehNorm($("nopol").value);
+  if(key===veh.key)return;
+  /* nopol berubah: kosongkan isian otomatis sebelumnya yang belum diedit */
+  if(veh.key){
+    if(veh.auto.hp&&!veh.dirty.hp&&$("hp").value===veh.auto.hp)$("hp").value="";
+    if(veh.auto.thn&&!veh.dirty.thn&&$("thn").value===veh.auto.thn)$("thn").value="";
+    if(veh.auto.tipe!==undefined&&!veh.dirty.tipe&&vehTipeVal()===veh.auto.tipe)vehSetTipe("");
+  }
+  vehReset();veh.key=key;
+  var r=key.length>=3?vehCari(key):null;
+  if(!r)return;
+  var n=0;
+  if(r.hp&&!$("hp").value.trim()){$("hp").value=String(r.hp);veh.auto.hp=String(r.hp);n++}
+  if(r.thn&&!$("thn").value.trim()){$("thn").value=String(r.thn);veh.auto.thn=String(r.thn);n++}
+  if(r.tipe&&!vehTipeVal()){vehSetTipe(String(r.tipe).toUpperCase());veh.auto.tipe=vehTipeVal();n++}
+  if(n)toast("Data kendaraan ditemukan, bisa diedit");
+}
+$("nopol").addEventListener("input",vehIsi);
+$("nopol").addEventListener("change",vehIsi);
+$("hp").addEventListener("input",function(){veh.dirty.hp=true});
+$("thn").addEventListener("input",function(){veh.dirty.thn=true});
+$("tipe").addEventListener("change",function(){veh.dirty.tipe=true});
+$("tipe2").addEventListener("input",function(){veh.dirty.tipe=true});
+
 $("simpan").onclick=function(){
   if(this.disabled)return;
   var np=$("nopol").value.trim().toUpperCase(), hp=$("hp").value.trim(), thn=$("thn").value.trim();
@@ -29,7 +76,7 @@ $("simpan").onclick=function(){
   DB.rows.push({id:Date.now(),tgl:$("tgl").value,mek:selM.join(", "),sa:selSA,nopol:np,hp:hp,tipe:tp,thn:thn,saran:s});
   sv(); toast("Terkirim!");
   ["nopol","hp","tipe","tipe2","thn"].forEach(function(i){$(i).value=""});
-  $("tipe2").classList.add("hide");
+  $("tipe2").classList.add("hide");vehReset();
   $("sr").innerHTML="";for(var k=0;k<3;k++)addSaran();
 };
 
