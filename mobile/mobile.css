@@ -94,6 +94,19 @@
   .text-amber { color: #f59e0b !important; }
   .dash-link-btn { background: none; border: none; color: var(--ac-blue); font-size: 12px; font-weight: 600; cursor: pointer; padding: 6px 2px; }
   .dash-link-btn[hidden] { display: none; }
+  .prog-list { display: flex; flex-direction: column; gap: 10px; }
+  .prog-list[hidden] { display: none; }
+  .prog-card { background: var(--card); border: 1px solid var(--ln); border-radius: 16px; padding: 12px 14px; }
+  .prog-top { font-size: 13px; font-weight: 700; color: var(--tx); }
+  .prog-steps { display: flex; align-items: center; margin: 10px 4px 4px; }
+  .prog-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ln); background: transparent; flex-shrink: 0; }
+  .prog-dot.on { background: var(--ac-blue); border-color: var(--ac-blue); }
+  .prog-line { flex: 1; height: 2px; background: var(--ln); }
+  .prog-line.on { background: var(--ac-blue); }
+  .prog-lbls { display: flex; justify-content: space-between; font-size: 10px; color: var(--tx2, #94a3b8); }
+  .prog-msg { margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--ac-blue); }
+  .prog-msg.wait { color: #f59e0b; }
+  .prog-msg.ok { color: #22c55e; }
   .menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .menu-tile { background: var(--card); border: 1px solid var(--ln); border-radius: 16px; padding: 14px 6px 12px; cursor: pointer; color: var(--tx); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; min-height: 92px; transition: transform .15s ease; }
   .menu-tile:active { transform: scale(0.96); }

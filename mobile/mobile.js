@@ -68,13 +68,55 @@
     Array.prototype.forEach.call($("homeMenu").querySelectorAll(".menu-tile"), function(t){ t.onclick = function(){ openRole(t.getAttribute("data-r")); }; });
   }
 
+  /* ---- Belum login: progres estimasi yang dikirim dari HP ini (hanya tahap 0/1/2 dari server, tanpa data estimasi) ---- */
+  var MYK = "myEst", PST = {}, pChk = 0;
+  function mine(){ try { return JSON.parse(localStorage.getItem(MYK) || "[]"); } catch(e){ return []; } }
+  function mineSave(a){ try { localStorage.setItem(MYK, JSON.stringify(a.slice(0, 5))); } catch(e){} }
+  var _svM = sv;
+  sv = function(){                                      // catat estimasi baru yang dibuat saat belum login
+    _svM.apply(this, arguments);
+    if (ADM || USR) return;
+    var m = mine(), rows = DB.rows || [], ch = false;
+    rows.slice(-3).forEach(function(r){
+      if (Math.abs(Date.now() - Number(r.id)) < 15000 && !m.some(function(x){ return x.id === r.id; })) { m.unshift({id: r.id, np: r.nopol, tp: r.tipe}); ch = true; }
+    });
+    if (ch) { mineSave(m); pChk = 0; renderProg(); }
+  };
+  var PSTEP = ["Terkirim", "Harga diisi", "Konfirmasi SA"];
+  var PMSG = [["Menunggu harga sparepart", "wait"], ["Harga sudah diisi, menunggu konfirmasi SA", ""], ["Sudah dikonfirmasi SA", "ok"]];
+  function renderProg(){
+    var m = mine(), box = $("myProg");
+    if (ADM || USR) { box.hidden = true; return; }
+    box.hidden = !m.length; $("dashAnon").hidden = !!m.length;
+    $("kpiTitle").textContent = m.length ? "Progres Estimasi Saya" : "Ringkasan Estimasi";
+    box.innerHTML = m.map(function(x){
+      var st = PST[x.id] === undefined ? -1 : PST[x.id];
+      var d = [0,1,2].map(function(i){ return '<span class="prog-dot'+(st >= i ? ' on' : '')+'"></span>'+(i < 2 ? '<span class="prog-line'+(st > i ? ' on' : '')+'"></span>' : ''); }).join("");
+      var msg = st < 0 ? ["Belum terkirim ke server, menunggu koneksi", "wait"] : PMSG[st];
+      return '<div class="prog-card"><div class="prog-top">'+esc(x.np||"-")+(x.tp ? ' · '+esc(x.tp) : '')+'</div><div class="prog-steps">'+d+'</div><div class="prog-lbls">'+PSTEP.map(function(t){ return '<span>'+t+'</span>'; }).join("")+'</div><div class="prog-msg '+msg[1]+'">'+msg[0]+'</div></div>';
+    }).join("");
+  }
+  function checkProg(){
+    var m = mine();
+    if (!m.length || (ADM || USR) || Date.now() - pChk < 20000 || !navigator.onLine) return;
+    pChk = Date.now();
+    gsCall({op: "est.status", ids: m.map(function(x){ return x.id; })}, 15000).then(function(d){
+      if (!d || !d.ok) return;
+      (d.rows || []).forEach(function(r){ PST[r.id] = r.st; });
+      renderProg();
+    }).catch(function(){});
+  }
+  setInterval(function(){ if (!document.hidden && !(ADM || USR)) checkProg(); }, 60000);
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden) checkProg(); });
+
   window.renderHomeDash = function(){
     var logged = !!(ADM||USR);
     $("qLoginTxt").textContent = logged ? (SES.u || "Aktif") + " · Keluar" : "Login Akun";
-    $("dashAnon").hidden = logged;
     $("kpiGrid").hidden = !logged;
+    $("kpiTitle").textContent = (!logged && mine().length) ? "Progres Estimasi Saya" : "Ringkasan Estimasi";
     renderHomeMenu();
-    if (!logged) return;
+    if (!logged) { renderProg(); checkProg(); return; }
+    $("dashAnon").hidden = true; $("myProg").hidden = true;
 
     var rows = (typeof DB!=="undefined" && DB.rows) ? DB.rows : [];
     var now = new Date(), ym = now.getFullYear() + "-" + ("0"+(now.getMonth()+1)).slice(-2), today = tYMD(now);
