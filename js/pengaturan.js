@@ -266,6 +266,5 @@ function cfRender(){
   tipeEd();accLoad();sysRender();
 }
 cfgLoad();tipeBuild();fuInfoSet();fuBadge();cfRender();
-try{["rmdlist","rmdTpl","rmdCd","rmdRpt"].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
 /* dijalankan setelah semua file menu termuat (dulu di login.js; butuh fuBadge dari followup.js) */
 lgApply();
