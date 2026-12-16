@@ -304,14 +304,21 @@
     }).then(function (t) { if (t) { try { localStorage.setItem(PTK, t); } catch (e) {} } return t; });
   }
   function pushSync(force) {   // daftarkan token + nomor estimasi yang belum dikonfirmasi ke server (hanya bila berubah)
+    // mengembalikan Promise: "ok" bila terdaftar, selain itu teks penyebabnya (ditampilkan saat tombol ditekan)
     var t = ""; try { t = localStorage.getItem(PTK) || ""; } catch (e) {}
-    if (!t || ADM || USR || !navigator.onLine) return;
+    if (!t) return Promise.resolve("Token notifikasi tidak terbentuk");
+    if (ADM || USR) return Promise.resolve("Sedang login");
+    if (!navigator.onLine) return Promise.resolve("Tidak ada internet");
     var ids = mine().filter(function (x) { return PST[x.id] !== 2; }).map(function (x) { return x.id; });
-    if (!ids.length) return;
+    if (!ids.length) return Promise.resolve("Tidak ada estimasi yang menunggu konfirmasi");
     var key = t + "|" + ids.join(","), last = ""; try { last = localStorage.getItem(PRG) || ""; } catch (e) {}
-    if (!force && (key === last || Date.now() - pTry < 20000)) return;
+    if (!force && (key === last || Date.now() - pTry < 20000)) return Promise.resolve("ok");
     pTry = Date.now();
-    gsCall({ op: "push.reg", token: t, ids: ids }, 15000).then(function (d) { if (d && d.ok) { try { localStorage.setItem(PRG, key); } catch (e) {} } }).catch(function () {});
+    return gsCall({ op: "push.reg", token: t, ids: ids }, 15000).then(function (d) {
+      if (d && d.ok && d.off) return "Server belum siap (FCM_SA di Apps Script belum diisi)";
+      if (d && d.ok) { try { localStorage.setItem(PRG, key); } catch (e) {} return "ok"; }
+      return "Server menolak: " + ((d && d.error) || "tidak ada balasan");
+    }).catch(function () { return "Tidak bisa terhubung ke server"; });
   }
   function pushEnable() {
     audioOk();
@@ -319,10 +326,13 @@
       pushUI();
       if (perm !== "granted") { toast("Notifikasi tidak diizinkan"); return; }
       return pushToken().then(function (t) {
-        if (!t) throw new Error("token");
-        pushSync(true); beep3(); toast("Notifikasi aktif. HP akan berbunyi saat SA mengonfirmasi");
+        if (!t) throw new Error("token kosong");
+        return pushSync(true).then(function (r) {
+          if (r === "ok") { beep3(); toast("Notifikasi aktif. HP akan berbunyi saat SA mengonfirmasi"); }
+          else toast("Notifikasi belum aktif: " + r);
+        });
       });
-    }).catch(function () { toast("Gagal mengaktifkan notifikasi"); });
+    }).catch(function (e) { toast("Gagal mengaktifkan notifikasi: " + String((e && (e.code || e.message)) || e).slice(0, 90)); });
   }
   function pushUI() {
     if (!PB) {
