@@ -1,12 +1,13 @@
 /* Service worker Estimasi Part - Astrido Rejeki Daihatsu
    Strategi: jaringan dulu dan selalu cek ke server (tanpa cache HTTP 10 menit GitHub Pages) supaya perubahan langsung terpakai; cache hanya cadangan saat offline.
    Panggilan ke Google Apps Script tidak pernah dicache. */
-var CACHE="estimasi-part-v3.2.6";
+var CACHE="estimasi-part-v3.3.0";
 var SHELL=[
   "./",
   "index.html",
   "mobile.html",
   "manifest.json",
+  "firebase-config.js",
   "css/style.css",
   "js/core.js",
   "js/database.js",
@@ -47,6 +48,29 @@ var SHELL=[
   "icon-maskable-512.png"
 ];
 var CDN=["https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"];
+
+/* ---- Notifikasi push (Firebase). Dibungkus try/catch: bila gagal dimuat, aplikasi tetap jalan normal. ---- */
+try{
+  importScripts("firebase-config.js");
+  if(self.FCM_CFG&&FCM_CFG.projectId&&FCM_CFG.appId){
+    importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js","https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
+    firebase.initializeApp({apiKey:FCM_CFG.apiKey,projectId:FCM_CFG.projectId,messagingSenderId:FCM_CFG.messagingSenderId,appId:FCM_CFG.appId});
+    firebase.messaging().onBackgroundMessage(function(p){   // pesan data-only: tampilan notifikasi diatur di sini
+      var d=(p&&p.data)||{};
+      return self.registration.showNotification(d.title||"Estimasi Part",{
+        body:d.body||"Estimasi Anda sudah dikonfirmasi SA.",icon:"icon-192.png",badge:"icon-192.png",
+        tag:"est-"+(d.id||"x"),renotify:true,vibrate:[300,150,300,150,300,150,300],data:{id:d.id||""}
+      });
+    });
+  }
+}catch(err){}
+self.addEventListener("notificationclick",function(e){
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(function(cs){
+    for(var i=0;i<cs.length;i++){if("focus" in cs[i])return cs[i].focus()}
+    return self.clients.openWindow("mobile.html?mobile");
+  }));
+});
 
 self.addEventListener("install",function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){
