@@ -97,6 +97,7 @@
   var PSTEP = ["Terkirim", "Harga diisi", "Konfirmasi SA"];
   var PMSG = [["Menunggu harga sparepart", "wait"], ["Harga sudah diisi, menunggu konfirmasi SA", ""], ["Sudah dikonfirmasi SA", "ok"]];
   function renderProg(){
+    pushUI();
     var m = mine(), box = $("myProg");
     shownN = m.length;
     if (ADM || USR) { box.hidden = true; return; }
@@ -119,12 +120,16 @@
       pBusy = false;
       if (!d || !d.ok) { PERR = (d && d.error === "sesi") ? "server belum diperbarui" : String((d && d.error) || "tanpa jawaban"); renderProg(); return; }
       PERR = "";
-      var gone = [];
+      var gone = [], fin = [];
       (d.rows || []).forEach(function(r){
         // pernah ada di server lalu hilang = dihapus admin; tidak pernah muncul lebih dari 30 menit = dianggap tidak ada lagi
         if (r.st === -1 && (PST[r.id] >= 0 || Date.now() - Number(r.id) > 1800000)) gone.push(String(r.id));
-        else { PST[r.id] = r.st; if (r.p) PP[r.id] = r.p; }
+        else {
+          if (r.st === 2 && PST[r.id] !== undefined && PST[r.id] < 2) fin.push(r.id);   // baru saja dikonfirmasi SA
+          PST[r.id] = r.st; if (r.p) PP[r.id] = r.p;
+        }
       });
+      if (fin.length) alertDone(fin);
       if (gone.length) { mineSave(mine().filter(function(x){ return gone.indexOf(String(x.id)) < 0; })); gone.forEach(function(id){ delete PST[id]; delete PP[id]; }); }
       saveSt();
       renderProg();
@@ -246,6 +251,91 @@
     try { _svh.apply(this, arguments); } finally { sv = sv0; }
     if (saved && cur) doneModal(role === "sa" ? "sa" : "sp", DB.rows.filter(function (x) { return x.id === cur.id; })[0] || cur);
   };
+
+  /* ---- Notifikasi: bunyi beep 3x saat estimasi dikonfirmasi SA ----
+     Aplikasi terbuka: beep 3x + getar. Aplikasi tertutup: notifikasi push (Firebase Cloud Messaging) dengan suara notifikasi bawaan HP + getar 4x.
+     Nyala bila firebase-config.js terisi; tanpa itu, hanya beep saat aplikasi terbuka. */
+  var PTK = "pushTok", PRG = "pushReg", PB, FBM = null, FBL = null, BEEPED = {}, AC = null, pTry = 0;
+  function fcmOn() { return typeof FCM_CFG !== "undefined" && FCM_CFG && FCM_CFG.projectId && FCM_CFG.appId && FCM_CFG.vapidKey; }
+  function pushOk() { return fcmOn() && "serviceWorker" in navigator && "Notification" in window && "PushManager" in window; }
+  function audioOk() {   // dibuka lewat sentuhan pertama (aturan browser), setelah itu bebas berbunyi
+    try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) {}
+  }
+  document.addEventListener("pointerdown", audioOk, { passive: true });
+  function beep3() {
+    audioOk();
+    try {
+      if (AC) {
+        var t = AC.currentTime + 0.05;
+        for (var i = 0; i < 3; i++, t += 0.38) {
+          var o = AC.createOscillator(), g = AC.createGain();
+          o.type = "sine"; o.frequency.value = 880;
+          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.6, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+          o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.25);
+        }
+      }
+      if (navigator.vibrate) navigator.vibrate([200, 170, 200, 170, 200]);
+    } catch (e) {}
+  }
+  function alertDone(ids) {
+    ids = ids.map(String).filter(function (id) { return !BEEPED[id]; });
+    if (!ids.length) return;
+    ids.forEach(function (id) { BEEPED[id] = 1; });
+    beep3(); toast("Estimasi sudah dikonfirmasi SA");
+  }
+  function loadScript(u) {
+    return new Promise(function (res, rej) { var s = document.createElement("script"); s.src = u; s.onload = res; s.onerror = function () { rej(new Error("fb")); }; document.head.appendChild(s); });
+  }
+  function loadFb() {
+    if (FBM) return Promise.resolve(FBM);
+    if (FBL) return FBL;
+    var base = "https://www.gstatic.com/firebasejs/10.12.2/";
+    FBL = (window.firebase && firebase.messaging ? Promise.resolve() : loadScript(base + "firebase-app-compat.js").then(function () { return loadScript(base + "firebase-messaging-compat.js"); })).then(function () {
+      if (!firebase.apps.length) firebase.initializeApp({ apiKey: FCM_CFG.apiKey, projectId: FCM_CFG.projectId, messagingSenderId: FCM_CFG.messagingSenderId, appId: FCM_CFG.appId });
+      FBM = firebase.messaging();
+      FBM.onMessage(function (p) { var d = (p && p.data) || {}; alertDone([d.id || "x"]); pChk = 0; checkProg(0); });   // aplikasi sedang terbuka
+      return FBM;
+    }).catch(function (e) { FBL = null; throw e; });
+    return FBL;
+  }
+  function pushToken() {
+    return loadFb().then(function (m) {
+      return navigator.serviceWorker.ready.then(function (reg) { return m.getToken({ vapidKey: FCM_CFG.vapidKey, serviceWorkerRegistration: reg }); });
+    }).then(function (t) { if (t) { try { localStorage.setItem(PTK, t); } catch (e) {} } return t; });
+  }
+  function pushSync(force) {   // daftarkan token + nomor estimasi yang belum dikonfirmasi ke server (hanya bila berubah)
+    var t = ""; try { t = localStorage.getItem(PTK) || ""; } catch (e) {}
+    if (!t || ADM || USR || !navigator.onLine) return;
+    var ids = mine().filter(function (x) { return PST[x.id] !== 2; }).map(function (x) { return x.id; });
+    if (!ids.length) return;
+    var key = t + "|" + ids.join(","), last = ""; try { last = localStorage.getItem(PRG) || ""; } catch (e) {}
+    if (!force && (key === last || Date.now() - pTry < 20000)) return;
+    pTry = Date.now();
+    gsCall({ op: "push.reg", token: t, ids: ids }, 15000).then(function (d) { if (d && d.ok) { try { localStorage.setItem(PRG, key); } catch (e) {} } }).catch(function () {});
+  }
+  function pushEnable() {
+    audioOk();
+    Promise.resolve(Notification.requestPermission()).then(function (perm) {
+      pushUI();
+      if (perm !== "granted") { toast("Notifikasi tidak diizinkan"); return; }
+      return pushToken().then(function (t) {
+        if (!t) throw new Error("token");
+        pushSync(true); beep3(); toast("Notifikasi aktif. HP akan berbunyi saat SA mengonfirmasi");
+      });
+    }).catch(function () { toast("Gagal mengaktifkan notifikasi"); });
+  }
+  function pushUI() {
+    if (!PB) {
+      PB = document.createElement("button"); PB.type = "button"; PB.id = "pushBtn"; PB.className = "b o";
+      PB.style.cssText = "width:100%;margin:8px 0 0;display:none"; PB.textContent = "Aktifkan notifikasi saat dikonfirmasi SA"; PB.onclick = pushEnable;
+      var mp = $("myProg"); if (mp && mp.parentNode) mp.parentNode.insertBefore(PB, mp.nextSibling);
+    }
+    PB.style.display = (!(ADM || USR) && mine().length && pushOk() && Notification.permission === "default") ? "" : "none";
+  }
+  setTimeout(function () {   // sudah pernah diizinkan: segarkan token, pasang penerima pesan, lalu daftarkan estimasi
+    if (pushOk() && Notification.permission === "granted" && !(ADM || USR)) pushToken().then(function () { pushSync(); }).catch(function () {});
+  }, 2500);
+  setInterval(function () { if (!document.hidden && pushOk() && Notification.permission === "granted") pushSync(); }, 5000);
 
   renderHomeDash();
   syncMobileUI("h");
