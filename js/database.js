@@ -33,17 +33,14 @@ function dbRender(){
   for(var i=1;i<=maxN;i++)h+='<th>Saran '+i+'</th>';
   h+=(canDel()?'<th class="del-c">Hapus</th>':'')+'</tr></thead><tbody>';
   shown.forEach(function(x){
-    h+='<tr><td class="nw">'+esc(fmtD(x.r.tgl))+'</td><td>'+esc(x.r.mek||"-")+'</td><td class="nw"><b>'+esc(x.r.nopol)+'</b></td><td>'+esc(x.r.tipe||"-")+'</td><td class="nw"><button type="button" class="pdf-btn" data-pdf="'+esc(x.r.id)+'" aria-label="Unduh PDF">'+ic("dl")+'</button> <button type="button" class="pdf-btn" data-jpg="'+esc(x.r.id)+'" aria-label="Unduh JPG" style="font-size:11px;font-weight:700;letter-spacing:.2px">JPG</button></td>';
+    h+='<tr><td class="nw">'+esc(fmtD(x.r.tgl))+'</td><td>'+esc(x.r.mek||"-")+'</td><td class="nw"><b>'+esc(x.r.nopol)+'</b></td><td>'+esc(x.r.tipe||"-")+'</td><td class="nw"><button type="button" class="pdf-btn" data-pdf="'+esc(x.r.id)+'" aria-label="Unduh">'+ic("dl")+'</button></td>';
     for(var j=0;j<maxN;j++)h+='<td>'+(x.names[j]!==undefined?esc(x.names[j]):"")+'</td>';
     if(canDel())h+='<td class="del-c nw"><button type="button" class="del-btn" data-del="'+esc(x.r.id)+'" aria-label="Hapus permanen" title="Hapus permanen">'+ic("trash")+'</button></td>';
     h+='</tr>';
   });
   body.innerHTML=h+'</tbody></table></div>';
   Array.prototype.forEach.call(body.querySelectorAll("button[data-pdf]"),function(b){
-    b.onclick=function(){var id=b.getAttribute("data-pdf");unduhPdf(DB.rows.filter(function(r){return String(r.id)===id})[0])};
-  });
-  Array.prototype.forEach.call(body.querySelectorAll("button[data-jpg]"),function(b){
-    b.onclick=function(){var id=b.getAttribute("data-jpg");unduhJpg(DB.rows.filter(function(r){return String(r.id)===id})[0])};
+    b.onclick=function(){var id=b.getAttribute("data-pdf");unduhPilih(DB.rows.filter(function(r){return String(r.id)===id})[0])};
   });
   Array.prototype.forEach.call(body.querySelectorAll("button[data-del]"),function(b){
     b.onclick=function(){

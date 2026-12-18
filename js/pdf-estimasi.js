@@ -214,3 +214,24 @@ function unduhJpg(r){
     try{buatPdf(r,"jpg")}catch(e){toast("Gagal membuat JPG")}
   });
 }
+
+/* Satu tombol "Unduh": setelah ditekan muncul popup pilihan PDF atau JPG */
+function unduhPilih(r){
+  if(!r||pdfKosong(r))return;
+  var old=document.getElementById("fmtModal");if(old&&old.parentNode)old.parentNode.removeChild(old);
+  var m=document.createElement("div");m.id="fmtModal";m.className="lg-modal";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");
+  var box=document.createElement("div");box.className="lg-box";box.style.position="relative";
+  function tutup(){if(m.parentNode)m.parentNode.removeChild(m)}
+  var x=document.createElement("button");x.type="button";x.className="pdf-btn";x.setAttribute("aria-label","Tutup");x.innerHTML=ic("x");
+  x.style.cssText="position:absolute;top:10px;right:10px;width:34px;height:34px";x.onclick=tutup;box.appendChild(x);
+  var t=document.createElement("div");t.className="section-title";t.style.paddingRight="40px";t.textContent="Unduh sebagai";box.appendChild(t);
+  var sb=document.createElement("div");sb.className="sub";sb.style.marginTop="0";
+  sb.textContent=((r.tipe||"")+" "+(r.nopol||"")).trim()+((typeof role!=="undefined"&&role==="sa"&&r.konfirm)?" (part yang belum diganti)":"");box.appendChild(sb);
+  [["PDF","b",unduhPdf],["JPG","b o",unduhJpg]].forEach(function(o){
+    var b=document.createElement("button");b.type="button";b.className=o[1];
+    b.style.cssText="margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px";
+    b.innerHTML=ic("dl")+o[0];b.onclick=function(){tutup();o[2](r)};box.appendChild(b);
+  });
+  m.appendChild(box);m.addEventListener("click",function(e){if(e.target===m)tutup()});
+  document.body.appendChild(m);
+}
