@@ -5,8 +5,18 @@ var PDF_POS={logo:[0,0,560,240],title:[586,16,254,50],deco:[1460,44,106,108],bar
 function pdfClean(s){return String(s==null?"":s).replace(/[^\x20-\x7E\xA0-\xFF]/g,"").toUpperCase()}
 function pdfTgl(s){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||""));return m?m[3]+"/"+m[2]+"/"+m[1]:String(s||"")}
 
+/* Isi dokumen: menu SA setelah dikonfirmasi = hanya part yang belum diganti (Pending); selain itu semua part */
+function pdfSrc(r){
+  var all=(r.items&&r.items.length)?r.items:(r.saran||[]).map(function(n){return {nama:n,st:"",harga:""}});
+  return (typeof role!=="undefined"&&role==="sa"&&r.konfirm)?all.filter(function(it){return it.kp==="Pending"}):all;
+}
+function pdfKosong(r){
+  if(pdfSrc(r).length)return false;
+  toast("Semua part sudah diganti, tidak ada part yang belum diganti");return true;
+}
+
 function buatPdf(r,mode){
-  var J=window.jspdf.jsPDF;
+  var J=(mode==="jpg")?CanvasDoc:window.jspdf.jsPDF;   /* mode jpg: gambar yang sama dilukis ke canvas */
   var doc=new J({unit:"pt",format:"a4",orientation:"portrait"});
   var S=doc.internal.pageSize.getWidth()/1588;          /* semua koordinat = piksel template (1588 x 2246) */
   var X=[120,170,730,880,1030,1200,1290,1470];          /* batas kolom: NO | SPAREPART | HARGA | JASA | TOTAL (kosong) | STOK | GANTI/TIDAK (kosong) */
@@ -24,7 +34,7 @@ function buatPdf(r,mode){
   function img(k){var p=PDF_POS[k];doc.addImage(PDF_IMG[k],"PNG",p[0]*S,p[1]*S,p[2]*S,p[3]*S,"hdr_"+k,"FAST")}
 
   /* ---- data ---- */
-  var src=(r.items&&r.items.length)?r.items:(r.saran||[]).map(function(n){return {nama:n,st:"",harga:""}});
+  var src=pdfSrc(r);
   var items=src.map(function(it){
     return {nama:pdfClean(it.nama)+(it.pn?" "+pdfClean(it.pn):""),ada:it.st==="Ada",harga:it.harga?rp(num(it.harga)):"",hn:num(it.harga)};
   });
@@ -124,11 +134,11 @@ function buatPdf(r,mode){
   });
 
   var fn="estimasi-"+(np.replace(/[^A-Z0-9]+/g,"-").replace(/^-|-$/g,"")||"part")+".pdf";
-  if(mode==="print")cetakBlob(doc.output("blob"));else doc.save(fn);
+  if(mode==="print")cetakBlob(doc.output("blob"));else if(mode==="jpg")doc.saveJpg(fn.replace(/\.pdf$/,".jpg"));else doc.save(fn);
 }
 
 function unduhPdf(r){
-  if(!r)return;
+  if(!r||pdfKosong(r))return;
   if(!(window.jspdf&&window.jspdf.jsPDF)){toast("PDF belum tersedia, cek koneksi internet");return}
   try{buatPdf(r)}catch(e){toast("Gagal membuat PDF")}
 }
@@ -152,8 +162,55 @@ function cetakBlob(blob){
   setTimeout(function(){try{document.body.removeChild(f)}catch(e){}URL.revokeObjectURL(url)},300000);
 }
 function cetakPdf(r){
-  if(!r)return;
+  if(!r||pdfKosong(r))return;
   if(!(window.jspdf&&window.jspdf.jsPDF)){toast("PDF belum tersedia, cek koneksi internet");return}
   try{buatPdf(r,"print")}catch(e){toast("Gagal membuat PDF")}
 }
 
+/* ---- JPG: memakai kode gambar PDF yang sama (buatPdf), tetapi dilukis ke canvas 1588 x 2246 px ---- */
+function CanvasDoc(){
+  var W=1588,H=2246,c=document.createElement("canvas");c.width=W;c.height=H;
+  var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);
+  var st="normal",sz=20,tc="#000",d=this;
+  function rgb(r,g,b){return "rgb("+r+","+g+","+b+")"}
+  function f(){x.font=st+" "+sz+"px Helvetica,Arial,'Liberation Sans',sans-serif"}
+  d.internal={pageSize:{getWidth:function(){return W}}};
+  d.setTextColor=function(r,g,b){tc=rgb(r,g,b)};
+  d.setFont=function(n,s){st=s||"normal";f()};
+  d.setFontSize=function(n){sz=n;f()};
+  d.getTextWidth=function(t){f();return x.measureText(String(t)).width};
+  d.text=function(t,px,py,o){f();x.fillStyle=tc;x.textAlign=(o&&o.align)||"left";x.textBaseline="alphabetic";x.fillText(String(t),px,py)};
+  d.setDrawColor=function(r,g,b){x.strokeStyle=rgb(r,g,b)};
+  d.setFillColor=function(r,g,b){x.fillStyle=rgb(r,g,b)};
+  d.setLineWidth=function(w){x.lineWidth=w};
+  d.setLineCap=function(k){x.lineCap=k};
+  d.setLineDashPattern=function(a,p){x.setLineDash(a);x.lineDashOffset=p||0};
+  d.line=function(a,b,e,g){x.beginPath();x.moveTo(a,b);x.lineTo(e,g);x.stroke()};
+  d.rect=function(a,b,w,h,s){if(s==="F")x.fillRect(a,b,w,h);else x.strokeRect(a,b,w,h)};
+  d.roundedRect=function(a,b,w,h,r){
+    x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();x.stroke();
+  };
+  d.addImage=function(data,fmt,a,b,w,h){var im=CanvasDoc.imgs[data];if(im)x.drawImage(im,a,b,w,h)};
+  d.addPage=function(){};
+  d.saveJpg=function(fn){
+    c.toBlob(function(bl){
+      if(!bl){toast("Gagal membuat JPG");return}
+      var u=URL.createObjectURL(bl),a=document.createElement("a");
+      a.href=u;a.download=fn;document.body.appendChild(a);a.click();
+      setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(u)},1000);
+    },"image/jpeg",.92);
+  };
+}
+CanvasDoc.imgs={};
+function unduhJpg(r){
+  if(!r||pdfKosong(r))return;
+  Promise.all(Object.keys(PDF_IMG).map(function(k){
+    return new Promise(function(res){
+      var u=PDF_IMG[k];
+      if(CanvasDoc.imgs[u])return res();
+      var im=new Image();im.onload=function(){CanvasDoc.imgs[u]=im;res()};im.onerror=function(){res()};im.src=u;
+    });
+  })).then(function(){
+    try{buatPdf(r,"jpg")}catch(e){toast("Gagal membuat JPG")}
+  });
+}
