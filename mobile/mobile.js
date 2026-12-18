@@ -167,11 +167,14 @@
     var now = new Date(), ym = now.getFullYear() + "-" + ("0"+(now.getMonth()+1)).slice(-2), today = tYMD(now);
     var todayCount = 0, waitCount = 0, saReady = 0, monthVal = 0;
     rows.forEach(function(r){
-      var tgl = String(r.tgl||""), thisMonth = tgl.indexOf(ym) === 0, items = r.items || [], unpriced = false;
+      var tgl = String(r.tgl||""), thisMonth = tgl.indexOf(ym) === 0;
       if (tgl.indexOf(today) === 0) todayCount++;
-      items.forEach(function(it){ if (!(Number(it.harga)||0)) unpriced = true; if (thisMonth) monthVal += itemTotal(it); });
-      if (unpriced || !items.length) waitCount++; else saReady++;
+      if (!r.done) waitCount++;          // sama dengan tab "Belum diisi" di menu Sparepart
+      if (r.konfirm) saReady++;          // sama dengan tab "Sudah dikonfirmasi" di menu SA
+      if (thisMonth && r.konfirm) (r.items || []).forEach(function(it){ if (it.kp === "Diganti") monthVal += itemTotal(it); });   // total harga part yang sudah diganti bulan ini
     });
+    var BLN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+    $("kpiValSub").textContent = "Total harga part diganti · " + BLN[now.getMonth()] + " " + now.getFullYear();
     $("kpiTotal").textContent = todayCount;
     $("kpiWait").textContent = waitCount;
     $("kpiSa").textContent = saReady;
