@@ -21,9 +21,11 @@ function muat(){
     d.innerHTML="<div><b>"+esc(r.nopol)+" · "+esc(r.tipe)+"</b><br><small>"+esc(fmtD(r.tgl))+" · "+esc(r.mek)+"</small></div><span class='tg"+(fin?" ok":"")+"'>"+(sa?(r.konfirm?"Terkonfirmasi":"Konfirmasi"):(r.done?"Selesai":"Isi harga"))+"</span>";
     if(sa){
       var tg=d.lastChild,rt=document.createElement("div");rt.className="rt";
-      var pb=document.createElement("button");pb.type="button";pb.className="pdf-btn";pb.setAttribute("aria-label","Unduh PDF");pb.innerHTML=ic("dl");
+      var pb=document.createElement("button");pb.type="button";pb.className="pdf-btn";pb.setAttribute("aria-label","Unduh PDF");pb.textContent="PDF";pb.style.cssText="font-size:11px;font-weight:700;letter-spacing:.2px";
       pb.onclick=function(e){e.stopPropagation();unduhPdf(r)};
-      d.removeChild(tg);rt.appendChild(pb);rt.appendChild(tg);d.appendChild(rt);
+      var jb=document.createElement("button");jb.type="button";jb.className="pdf-btn";jb.setAttribute("aria-label","Unduh JPG");jb.textContent="JPG";jb.style.cssText="font-size:11px;font-weight:700;letter-spacing:.2px";
+      jb.onclick=function(e){e.stopPropagation();unduhJpg(r)};
+      d.removeChild(tg);rt.appendChild(pb);rt.appendChild(jb);rt.appendChild(tg);d.appendChild(rt);
     }
     if(!sa&&r.done){
       var tg2=d.lastChild,rt2=document.createElement("div");rt2.className="rt";
