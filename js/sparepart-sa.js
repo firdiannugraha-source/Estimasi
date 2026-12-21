@@ -86,15 +86,20 @@ function buka(r){
   items.forEach(function(it){
     var row=document.createElement("div");row.className="hr";
     if(sa){
-      row.style.gridTemplateColumns="1fr 80px";
       row.dataset.nama=it.nama;row.dataset.st=it.st;row.dataset.harga=it.harga||"";
       var kp=it.kp||"";
       var sub=esc(it.st==="Kosong"?"Stok kosong":"Stok ada")+(it.harga?" · Rp "+rp(num(it.harga)):"");
       row.innerHTML="<div><b>"+esc(it.nama)+"</b>"+(it.pn?" <span class='sub' style='margin:0;font-size:12px'>("+esc(it.pn)+")</span>":"")+"<div class='sub' style='margin:0;font-size:12px'>"+sub+"</div></div><label style='display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;cursor:pointer'><input type='checkbox' class='gnt'"+(kp==="Diganti"?" checked":"")+" style='width:22px;height:22px;margin:0'>Ganti</label>";
+      row.style.gridTemplateColumns="1fr 96px 80px";   // kolom harga jasa di samping nama part
+      var js=document.createElement("input");js.className="jsa";js.setAttribute("inputmode","numeric");js.placeholder="Jasa";js.autocomplete="off";
+      js.setAttribute("aria-label","Harga jasa "+it.nama);js.style.cssText="min-width:0;width:100%;text-align:right;font-size:14px";
+      js.value=it.jasa?rp(num(it.jasa)):"";
+      js.oninput=function(){var d=js.value.replace(/\D/g,"").slice(0,9);js.value=d?rp(Number(d)):""};
+      row.insertBefore(js,row.children[1]);
       row.querySelector(".gnt").onchange=hitung;
     }else{
       row.innerHTML="<div style='display:flex;gap:6px;align-items:center'><input class='np caps' placeholder='Nama part' autocomplete='off' autocapitalize='characters' style='text-align:left;flex:1;min-width:0'><input class='pn caps' placeholder='No. part' autocomplete='off' autocapitalize='characters' style='text-align:left;flex:0 0 40%;min-width:0;width:40%;font-size:13px'></div><label style='display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;cursor:pointer'><input type='checkbox' class='stk'"+(it.st==="Ada"?" checked":"")+" style='width:22px;height:22px;margin:0'>Ready</label><input inputmode='numeric' placeholder='Harga' value='"+esc(it.harga)+"'><a href='#' class='rm' style='grid-column:1;justify-self:start;font-size:12px;color:#d91a2a;display:inline-flex;align-items:center;gap:3px'>"+ic("x")+"hapus</a>";
-      row.dataset.kp=it.kp||"";
+      row.dataset.kp=it.kp||"";row.dataset.jasa=it.jasa||"";
       row.querySelector(".stk").onchange=hitung;
       row.querySelector("input[inputmode]").oninput=hitung;
       row.querySelector(".pn").value=it.pn||"";
@@ -129,7 +134,12 @@ $("svh").onclick=function(){
   if(live)cur=live;else DB.rows.push(cur);
   var rows=Array.prototype.slice.call($("rows").children);
   if(role==="sa"){
-    cur.items=cur.items.map(function(it,i){it.kp=rows[i].querySelector(".gnt").checked?"Diganti":"Pending";return it});
+    cur.items=cur.items.map(function(it,i){
+      it.kp=rows[i].querySelector(".gnt").checked?"Diganti":"Pending";
+      var jj=rows[i].querySelector(".jsa"),dj=jj?jj.value.replace(/\D/g,""):"";
+      if(dj&&Number(dj)>0)it.jasa=dj;else delete it.jasa;
+      return it;
+    });
     cur.konfirm=true;cur.total=hitung();sv();
     hmRender();
     toast("Konfirmasi tersimpan");
@@ -144,7 +154,9 @@ $("svh").onclick=function(){
     cur.items=rows.map(function(row){
       var nm=row.querySelector("input.np");
       var pnEl=row.querySelector("input.pn");
-      return {nama:nm?nm.value.trim().toUpperCase():row.querySelector(".nm").textContent,pn:pnEl?pnEl.value.trim().toUpperCase():"",kp:row.dataset.kp||"",st:row.querySelector(".stk").checked?"Ada":"Kosong",harga:row.querySelector("input[inputmode]").value};
+      var o={nama:nm?nm.value.trim().toUpperCase():row.querySelector(".nm").textContent,pn:pnEl?pnEl.value.trim().toUpperCase():"",kp:row.dataset.kp||"",st:row.querySelector(".stk").checked?"Ada":"Kosong",harga:row.querySelector("input[inputmode]").value};
+      if(row.dataset.jasa)o.jasa=row.dataset.jasa;
+      return o;
     });
     cur.mek=selD.join(", ");
     $("ds").textContent=fmtD(cur.tgl)+" \u00b7 "+cur.mek;

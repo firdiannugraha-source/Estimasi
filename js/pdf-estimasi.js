@@ -36,9 +36,10 @@ function buatPdf(r,mode){
   /* ---- data ---- */
   var src=pdfSrc(r);
   var items=src.map(function(it){
-    return {nama:pdfClean(it.nama)+(it.pn?" "+pdfClean(it.pn):""),ada:it.st==="Ada",harga:it.harga?rp(num(it.harga)):"",hn:num(it.harga)};
+    return {nama:pdfClean(it.nama)+(it.pn?" "+pdfClean(it.pn):""),ada:it.st==="Ada",harga:it.harga?rp(num(it.harga)):"",hn:num(it.harga),jn:num(it.jasa)};
   });
   var total=items.reduce(function(a,it){return a+it.hn},0);
+  var totalJasa=items.reduce(function(a,it){return a+it.jn},0), pakaiJasa=totalJasa>0;   /* kolom JASA, TOTAL dan TOTAL PART + JASA terisi hanya bila ada harga jasa; bila tidak, tetap kosong untuk ditulis manual */
   var np=pdfClean(r.nopol);
   var tipeRaw=pdfClean(r.tipe);
   var tp=(/^DAIHATSU\b/.test(tipeRaw)?"":"DAIHATSU ")+tipeRaw+(r.thn?" "+pdfClean(r.thn):"");
@@ -46,7 +47,7 @@ function buatPdf(r,mode){
 
   /* ---- selalu 1 halaman A4, minimal 10 baris, tinggi baris menyesuaikan ---- */
   var pages=[items.slice()];
-  while(pages[0].length<10)pages[0].push({nama:"",ada:false,harga:"",hn:0});
+  while(pages[0].length<10)pages[0].push({nama:"",ada:false,harga:"",hn:0,jn:0});
   RH=Math.min(RH0,(BOT_MAX-R0)/pages[0].length);
   K=RH/RH0;
 
@@ -101,9 +102,13 @@ function buatPdf(r,mode){
       col([9,9,9]);
       font("normal",20*K);tx(no+i+1,(X[0]+X[1])/2,y+RH*0.66,{align:"center"});
       var s=fit(it.nama,"normal",20*K,X[2]-X[1]-14);font("normal",s);if(it.nama)tx(it.nama,X[1]+7,y+RH*0.66);
-      /* kolom TOTAL dan GANTI/TIDAK sengaja kosong (diisi manual dengan pulpen) */
+      /* kolom GANTI/TIDAK selalu kosong (diisi manual dengan pulpen); JASA dan TOTAL terisi bila ada harga jasa */
       box((X[5]+X[6])/2,y+RH/2,it.ada);
       if(it.harga){var hs2=fit(it.harga,"normal",20*K,X[3]-X[2]-14);font("normal",hs2);tx(it.harga,X[2]+7,y+RH*0.66)}
+      if(pakaiJasa&&it.nama){
+        if(it.jn>0){var js2=rp(it.jn),hj=fit(js2,"normal",20*K,X[4]-X[3]-14);font("normal",hj);tx(js2,X[3]+7,y+RH*0.66)}
+        var tt=rp(it.hn+it.jn),ht=fit(tt,"normal",20*K,X[5]-X[4]-14);font("normal",ht);tx(tt,X[4]+7,y+RH*0.66);
+      }
     });
 
     /* garis titik tabel */
@@ -120,12 +125,13 @@ function buatPdf(r,mode){
       [LX,MX,VX].forEach(function(x){ln(x,a,x,a+61)});
       font("bold",20);col([0,0,0]);tx("TOTAL HARGA SPAREPART",LX+7,a+37);
       font("bold",22);tx(rp(total),MX+7,a+37);
-      /* TOTAL HARGA PART + JASA: nilainya sengaja dikosongkan (diisi manual dengan pulpen) */
+      /* TOTAL HARGA PART + JASA: terisi bila ada harga jasa, bila tidak dikosongkan (diisi manual dengan pulpen) */
       var b=a+61+22;
       dotted();
       ln(LX,b,VX,b);ln(LX,b+61,VX,b+61);
       [LX,MX,VX].forEach(function(x){ln(x,b,x,b+61)});
       font("bold",20);col([0,0,0]);tx("TOTAL HARGA PART + JASA",LX+7,b+37);
+      if(pakaiJasa){font("bold",22);tx(rp(total+totalJasa),MX+7,b+37)}
       /* tanda tangan */
       font("bold",20);col([0,0,0]);tx("SERVICE ADVISOR",120,2052);
       if(sa){var s2=fit(sa,"bold",20,600);font("bold",s2);tx(sa,120,2164)}
