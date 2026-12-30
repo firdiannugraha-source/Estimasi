@@ -532,13 +532,16 @@ function pkDetCard(pid,bln){
       sub=(pkJam(r2)?'Masuk <b>'+esc(pkJam(r2))+'</b>':'Jam masuk belum diisi')+(r2.lin?' \u00b7 <a href="'+esc(pkMap(r2.lin))+'" target="_blank" rel="noopener">Lihat lokasi</a>':'');
     }else if(r2&&r2.st){
       badge='<span class="pkb '+(r2.st==="A"?'late':'warn')+'">'+esc(PK_ST[r2.st])+'</span>';
-      sub='Keterangan: '+(r2.ket?esc(r2.ket):'<i>belum diisi</i>');
+      sub='Keterangan: '+(r2.ket?esc(r2.ket):'<i>belum diisi</i>')+' \u00b7 <a href="#" data-dk="'+esc(p.id)+'|'+sel+'">Ubah</a>';
     }else{
       badge='<span class="pkb">Belum diabsen</span>';sub='Admin perlu menginput status kehadiran.';
     }
     pn='<div class="pkc" style="margin-top:12px"><div class="pkh"><b>'+PK_HR[dw]+', '+esc(fmtD(sel))+'</b></div>'
       +'<div style="margin-top:6px">'+badge+'</div><div class="sub" style="margin:6px 0 0">'+sub+'</div>'
-      +'<button type="button" class="b o" data-go="'+sel+'" style="margin-top:10px">'+(r2&&r2.st?'Ubah status':'Input status')+'</button></div>';
+      +'<div class="ch" style="margin-top:10px">'+["H","I","S","A"].map(function(k){
+        return '<button type="button" class="'+(r2&&r2.st===k?(k==="H"?'ok':'on'):'')+'" data-ds="'+k+'" data-dd="'+sel+'" data-id="'+esc(p.id)+'">'+PK_ST[k]+'</button>';
+      }).join("")+'</div>'
+      +'<div class="sub" style="margin:8px 0 0">Ketuk status untuk menyimpan. Ketuk lagi untuk menghapus.</div></div>';
   }else pn='<div class="sub" style="margin:10px 0 0">Ketuk tanggal untuk melihat keterangan atau mengubah status.</div>';
   return '<div class="c accent" id="pkDet"><div class="section-title">'+ic("user")+' Detail Absensi</div>'
    +'<div><b>'+esc(p.nama)+'</b></div><div class="sub" style="margin:2px 0 0">'+esc(p.sekolah)+(p.bagian?' \u00b7 '+esc(p.bagian):'')+' \u00b7 '+esc(lpMonthName(bln))+'</div>'
@@ -671,8 +674,37 @@ function pkTabAbs(m){
     b.onclick=function(){var y=window.scrollY;pkS.detDay=b.getAttribute("data-cal");pkRender();window.scrollTo(0,y)};
   });
   var dx=$("pkDetX");if(dx)dx.onclick=function(){pkS.det="";pkRender()};
-  Array.prototype.forEach.call(m.querySelectorAll("[data-go]"),function(b){
-    b.onclick=function(){pkS.tglA=b.getAttribute("data-go");pkRender();window.scrollTo(0,0)};
+  /* status langsung dari kartu detail (tanggal bebas, termasuk yang sudah lampau); layar tidak melompat */
+  function saveAt(pid,tgx,fn){
+    var r=pkRec(pid,tgx);
+    if(!r){r={id:pkId(),pkl:pid,tgl:tgx,st:"",in:"",out:""};PKL.abs.push(r)}
+    fn(r);
+    if(!r.st&&!r.in){PKL.abs=PKL.abs.filter(function(x){return x!==r});pkTomb("abs:"+r.id)}
+    var y=window.scrollY;pkSv();toast("Absensi tersimpan");pkRender();window.scrollTo(0,y);
+  }
+  Array.prototype.forEach.call(m.querySelectorAll("[data-ds]"),function(b){
+    b.onclick=function(){
+      var k=b.getAttribute("data-ds"),pid=b.getAttribute("data-id"),dd=b.getAttribute("data-dd"),cr=pkRec(pid,dd),p=pkItem(pid);
+      if(k==="I"||k==="S"||k==="A"){                          /* izin / sakit / alpa: wajib isi keterangan */
+        var same=!!(cr&&cr.st===k);
+        pkKet(p,k,dd,same?cr.ket:"",function(txt){
+          saveAt(pid,dd,function(r){r.st=k;r.in="";r.lin="";r.ket=txt});
+        },same?function(){saveAt(pid,dd,function(r){r.st="";r.in="";r.lin="";delete r.ket})}:null);
+        return;
+      }
+      saveAt(pid,dd,function(r){
+        if(r.st===k){r.st="";r.in="";r.lin="";delete r.ket}     /* ketuk Hadir lagi = hapus absensi hari itu */
+        else{r.st=k;delete r.ket}
+      });
+    };
+  });
+  Array.prototype.forEach.call(m.querySelectorAll("[data-dk]"),function(a){
+    a.onclick=function(e){
+      e.preventDefault();
+      var pr=a.getAttribute("data-dk").split("|"),cr=pkRec(pr[0],pr[1]),p=pkItem(pr[0]);
+      if(!cr||!cr.st||cr.st==="H")return;
+      pkKet(p,cr.st,pr[1],cr.ket,function(txt){saveAt(pr[0],pr[1],function(r){r.ket=txt})},null);
+    };
   });
   Array.prototype.forEach.call(m.querySelectorAll("[data-k]"),function(a){
     a.onclick=function(e){
